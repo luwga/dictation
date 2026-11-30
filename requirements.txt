@@ -1,0 +1,16 @@
+numpy
+transformers<5
+hf_xet
+soundfile
+sounddevice
+faster-whisper
+pystray
+pynput
+pillow
+onnx
+onnxruntime
+hydra-core
+omegaconf
+sentencepiece
+tqdm
+safetensors

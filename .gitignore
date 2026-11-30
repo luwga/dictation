@@ -1,0 +1,9 @@
+.venv/
+.models/
+.hf-cache/
+.shots/
+__pycache__/
+*.pyc
+.sessions/
+.pytest_cache/
+third_party/
