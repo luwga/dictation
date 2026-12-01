@@ -42,7 +42,7 @@ newer; tested on RTX 5060 Ti), about 4 GB of free VRAM.
 
 ### Windows installer
 
-Download [DictationSetup-0.1.0.exe](https://github.com/luwga/dictation/releases/latest)
+Download [DictationSetup-0.2.0.exe](https://github.com/luwga/dictation/releases/latest)
 and run it. The app is installed into `%LOCALAPPDATA%\Dictation`; the installer
 downloads Python 3.13, PyTorch for CUDA 12.8 and the models (about 4 GB, ten to
 twenty minutes depending on the connection), then adds a Start Menu shortcut.
@@ -117,24 +117,67 @@ is tight you get a warning instead of a refusal: the profile is still offered,
 with the numbers shown. Change it any time in **Settings → AI and processing**
 (`--profile basic` also works).
 
-## Settings: AI and processing
+## First run
 
-Tray → **Settings…** opens one small window:
+On a fresh install the app opens a setup wizard instead of the settings panel.
+It checks the machine (GPU, free VRAM, RAM, disk, CUDA, microphones), recommends
+a configuration, lets you test the microphone, and only then offers the optional
+editing model. Nothing is downloaded without your click, and every step except
+the configuration choice can be skipped.
 
-- **Configuration** — Basic / Extended / Custom.
-- **AI editing** — one checkbox. Off means Natural, Polish and Developer are
-  gone from the UI and the app behaves exactly like the basic profile.
-- **Qwen3-1.7B model** — status in plain words (*not downloaded (3.8 GB)*,
-  *downloaded, not loaded*, *loading…*, *loaded and ready*, *error: …*) plus
-  three buttons: download, load now, unload from memory.
-- **Default mode** — pick the mode the app starts in.
-- **Show modes** — tick which AI modes appear in the tray; Raw and Clean are
-  always there.
-- **Unload after idle** — never / 5 / 15 / 30 minutes.
+![Setup wizard](docs/wizard.png)
+
+The wizard can be run again from **Settings → General → Run the setup wizard**.
+Choices live in `%APPDATA%\Dictation\settings.json`; a settings file from an
+older version is read as it is, with new options taking their defaults.
+
+## Settings
+
+Tray → **Settings…** opens one window with a section per concern:
+
+![Settings](docs/settings.png)
+
+| Section | What it holds |
+|---|---|
+| General | start with Windows, show the window on start, keep dictation history, default mode, interface language, dictation language, setup wizard |
+| Microphone | recording device, a 1.5 second recording test with a level meter, what happens when no microphone is present |
+| AI and models | AI editing on/off, Qwen status and size, download / load / unload / cancel, configuration (basic, extended, custom), unload after idle |
+| Modes | which modes appear, the personal dictionary switch, the SAGE corrector switch, what each mode does |
+| Shortcuts | the global key combination, conflict checks, reset to default |
+| Appearance | light / dark / follow Windows, interface scale, animations |
+| Advanced | diagnostics report (save or copy), log folder, version and links, reset, delete the model |
+
+Everything applies immediately: there is no OK button to forget. The app stays
+fully usable without the editing model: Raw and Clean never touch it.
 
 Everything is stored in `%APPDATA%\Dictation\settings.json`. The same switches
 exist on the command line: `--mode`, `--no-llm`, `--profile`,
-`--download-editor`, `--editor-status`.
+`--download-editor`, `--editor-status`, `--setup`.
+
+### Appearance and scale
+
+The window follows Windows by default and also has a pinned light and dark
+theme. The interface scale multiplies the system DPI (90% to 150%), so the app
+stays readable on a 4K laptop and usable on a small screen. Animations follow
+the Windows "show animations" switch unless you pin them on or off.
+
+### Shortcuts and conflicts
+
+`Ctrl+Alt+D` is the default. The shortcut field captures the next combination
+you press and refuses the ones that cannot work: anything with the Windows key,
+combinations Windows reserves (`Ctrl+Alt+Delete`, `Alt+F4`, `Alt+Tab`,
+`Alt+Space`, `Ctrl+Esc`, `Ctrl+Shift+Esc`), and anything without Ctrl or Alt,
+because a bare Shift+key would interfere with typing. A combination claimed by
+another application cannot be detected from inside the app: if the keys do
+nothing, pick another.
+
+### Diagnostics
+
+**Settings → Advanced → Save the report** writes a text file with the app
+version, Python, GPU, VRAM, RAM, free disk, model state, the settings that
+affect behaviour, and the last errors. It contains no audio and no dictated
+text. **Open the logs** shows `%APPDATA%\Dictation\logs`, where the log rotates
+at 1 MB.
 
 ### The editing model
 
@@ -330,16 +373,22 @@ marketing page.
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests -q      # 99 tests
-.\.venv\Scripts\python.exe -m tools.check_ui       # 26 UI checks
+.\.venv\Scripts\python.exe -m pytest tests -q      # 165 tests
+.\.venv\Scripts\python.exe -m tools.check_ui       # 49 UI checks
+.\.venv\Scripts\python.exe -m tools.check_strings  # ru/en key parity
 ```
 
 The tests need no GPU and no downloaded models: the editor and the corrector are
 replaced by stubs, so the suite runs in about three seconds. They cover the term
 dictionary, text cleanup and splitting, microphone selection, mode routing, the
 "AI is optional" rules, CUDA-out-of-memory handling, idle unloading, the demo
-path (it can never silently record the microphone) and the integrity checks for
-downloaded weights.
+path (it can never silently record the microphone), the integrity checks for
+downloaded weights, the settings file (including one written by 0.1.0), the
+shortcut parser and conflict rules, and the WCAG AA contrast of both themes.
+
+`tools.check_ui` opens real windows: the dictation window in six states, all
+seven settings sections, the theme switch, the shortcut capture, and the six
+wizard steps. It reports 49 checks and does not touch video memory.
 
 ## License
 

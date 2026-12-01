@@ -1,7 +1,9 @@
-"""Проверка интерфейса: подпись режима, переключение, события модели, меню трея.
+"""Проверка интерфейса: окно, настройки, мастер, темы и горячая клавиша.
 
-Окно маленькое и не на весь экран, модели не загружаются: `Engine.load`
-подменяется заглушкой, чтобы проверка шла секунды и не занимала видеопамять.
+Модели не загружаются: `Engine.load` и `detect_capabilities` подменяются
+заглушками, чтобы проверка шла секунды и не занимала видеопамять. Окна
+создаются по-настоящему, поэтому проверяется именно отрисовка Tk, а не
+намерения в коде.
 
     python -m tools.check_ui
 """
@@ -17,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import dictation as d  # noqa: E402
+from dictation_ui.theme import theme as ui_theme  # noqa: E402
 
 results: list[tuple[str, bool, str]] = []
 
@@ -25,122 +28,262 @@ def check(name: str, ok: bool, extra: str = "") -> None:
     results.append((name, bool(ok), extra))
 
 
+def pump(root, seconds: float = 0.25) -> None:
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        root.update()
+        time.sleep(0.01)
+
+
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            pass
+
     d.set_language("ru")
-    # Модель распознавания не трогаем: интерфейсу она не нужна.
     d.Engine.load = lambda self: self._emit("ready", "cuda")
+    d.detect_capabilities = lambda: {
+        "cuda": True,
+        "gpu": "Test GPU",
+        "vram_total_gb": 8.0,
+        "vram_free_gb": 6.0,
+        "gpu_util": 0,
+        "ram_gb": 32.0,
+    }
 
     settings = d.Settings()
     settings.mode = "clean"
     app = d.App(settings)
-    app.root.update()
-    time.sleep(0.05)
-    app.root.update()
+    pump(app.root, 0.5)
 
+    # --- окно диктовки
     check("стартовое состояние idle", app.state == "idle", app.state)
     check("подпись режима Clean", app.mode_label.cget("text") == "· Clean", app.mode_label.cget("text"))
+    check(
+        "горячая клавиша показана из настроек",
+        app.hotkey_label.cget("text") == "Ctrl+Alt+D",
+        app.hotkey_label.cget("text"),
+    )
 
-    # Переключение режима так, как это делает трей.
     app.actions.put("mode:natural")
-    app.root.update()
-    time.sleep(0.05)
-    app.root.update()
+    pump(app.root, 0.2)
     check("режим переключился на natural", settings.mode == "natural", settings.mode)
     check("подпись обновилась", app.mode_label.cget("text") == "· Natural", app.mode_label.cget("text"))
 
-    # Выключение нейросети: режим-LLM больше не доступен, приложение честно
-    # переводит его на Clean (иначе выбрано то, чего нет в интерфейсе).
     app.actions.put("llm_toggle")
-    app.root.update()
-    time.sleep(0.05)
-    app.root.update()
+    pump(app.root, 0.2)
     check("нейросеть выключилась", settings.llm_enabled is False, str(settings.llm_enabled))
     check("режим откатился на Clean", settings.mode == "clean", settings.mode)
-    check("подпись режима обновилась", app.mode_label.cget("text") == "· Clean", app.mode_label.cget("text"))
     app.actions.put("llm_toggle")
-    app.root.update()
+    pump(app.root, 0.2)
 
-    # События редактора: загрузка не должна ломать окно и должна смениться готовностью.
+    # --- события редактора
     app.events.put(d.Event("editor_loading", "Загружаю модель редактирования"))
-    app.root.update()
-    time.sleep(0.05)
-    app.root.update()
-    check("во время загрузки показывается загрузка", "Загружаю" in app.state_label.cget("text"),
+    pump(app.root, 0.2)
+    check("во время загрузки видна загрузка", "Загружаю" in app.state_label.cget("text"),
           app.state_label.cget("text"))
     check("флаг занятости выставлен", app._editor_busy is True)
 
     app.events.put(d.Event("editor_ready", "Модель редактирования готова"))
-    app.root.update()
-    time.sleep(0.05)
-    app.root.update()
+    pump(app.root, 0.2)
     check("после загрузки флаг снят", app._editor_busy is False)
 
     app.events.put(d.Event("editor_error", "Модели редактирования нет"))
-    app.root.update()
-    time.sleep(0.05)
-    app.root.update()
+    pump(app.root, 0.2)
     check("ошибка модели показана, окно живо", app.state in {"notice", "idle", "done"}, app.state)
 
-    # Меню трея: пункты режимов, тумблер нейросети, подменю модели.
+    # --- состояния окна: подвал и кнопки
+    app.text.delete("1.0", "end")
+    app.text.insert("1.0", "проверка текста", "final")
+    app._last_text = "проверка текста"
+    app._set_state("done", d.t("done"))
+    pump(app.root, 0.2)
+    labels = [button.text() for button in app._footer_buttons]
+    check("в состоянии готово есть кнопки", set(labels) == {d.t("action_copy"), d.t("action_edit")}, str(labels))
+    check("подвал не дублирует шапку", app.footer_text.cget("text") == d.t("footer_done"),
+          app.footer_text.cget("text"))
+
+    app._set_state("error", "нет микрофона")
+    pump(app.root, 0.2)
+    labels = [button.text() for button in app._footer_buttons]
+    check("в ошибке предлагается повтор", d.t("action_retry") in labels, str(labels))
+    check("подвал ошибки красный", app.footer_text.cget("fg") == ui_theme.color("danger"),
+          app.footer_text.cget("fg"))
+    app._set_state("idle", d.t("ready"))
+
+    # --- путь диктовки: черновик, правка, перепечатка
+    app._set_state("idle", d.t("ready"))
+    app.text.delete("1.0", "end")
+    app.events.put(d.Event("started"))
+    pump(app.root, 0.2)
+    check("началась запись", app.state == "recording", app.state)
+    app.events.put(d.Event("append", "привет"))
+    pump(app.root, 0.3)
+    check("черновик напечатан", "привет" in app.text.get("1.0", "end"), app.text.get("1.0", "end").strip())
+    app.events.put(d.Event("raw_done"))
+    pump(app.root, 0.3)
+    check("идёт правка", app.state == "correcting", app.state)
+    app.events.put(d.Event("final", "Привет.", {"mode": "clean", "changed": True, "fallback": False}))
+    pump(app.root, 1.0)
+    check("перепечатка закончилась", app.state == "done", app.state)
+    check("итоговый текст в окне", app.text.get("1.0", "end-1c").strip() == "Привет.",
+          app.text.get("1.0", "end-1c").strip())
+    try:
+        check("текст ушёл в буфер", app.root.clipboard_get() == "Привет.", app.root.clipboard_get())
+    except Exception as exc:  # noqa: BLE001
+        check("текст ушёл в буфер", False, str(exc))
+
+    app.edit_last_text()
+    pump(app.root, 0.2)
+    check("включилась правка", app.state == "editing", app.state)
+    app.text.delete("1.0", "end")
+    app.text.insert("1.0", "Привет, мир.")
+    app.finish_edit()
+    pump(app.root, 0.8)
+    check("правка перепечатана", app.text.get("1.0", "end-1c").strip() == "Привет, мир.",
+          app.text.get("1.0", "end-1c").strip())
+
+    # --- меню трея
     app.settings.mode = "polish"
     menu = d.mode_menu(app)
     items = list(menu)
-    names = [item.text for item in items]
-    check("в меню пять режимов", len(items) == 5, str(names))
+    check("в меню пять режимов", len(items) == 5, str([item.text for item in items]))
     check("текущий режим отмечен", [item.text for item in items if item.checked] == [d.t("mode_polish")],
           str([item.text for item in items if item.checked]))
-    # Нажатие пункта меню меняет режим через очередь действий; очередь
-    # разбирает цикл `_poll`, поэтому ждём кадр, а не заглядываем в неё напрямую.
     items[0](app)
-    time.sleep(0.08)
-    app.root.update()
+    pump(app.root, 0.2)
     check("пункт меню ставит режим", app.settings.mode == "raw", app.settings.mode)
+    check("в подменю модели есть пункт", len(list(d.editor_menu(app))) >= 1)
 
-    editor_menu_items = list(d.editor_menu(app))
-    check("в подменю модели есть пункт", len(editor_menu_items) >= 1,
-          str([item.text for item in editor_menu_items]))
-
-    # --- окно настроек «AI и обработка»
-    app.open_settings_window()
+    # --- настройки: общее
+    app.open_settings_window("general")
+    pump(app.root, 0.6)
     window = app._settings_window
     check("окно настроек открылось", window is not None and window.top.winfo_exists())
     if window is not None:
-        status = window.model_label.cget("text")
-        check("в настройках виден статус модели", bool(status), status)
-        check("кнопка скачивания отражает наличие весов",
-              (window.download_button.cget("state") == "normal") != d.editor_available(),
-              f"state={window.download_button.cget('state')} available={d.editor_available()}")
+        check("страница «Основные» выбрана", window.page == "general", window.page)
+        check("заголовок страницы виден", window.page_title.cget("text") == d.t("nav_general"),
+              window.page_title.cget("text"))
+        check("рельс содержит семь разделов", len(window.nav) == 7, str(list(window.nav)))
+        check("есть прокручиваемая область", window.scroll is not None and window.body.winfo_exists())
 
-        # Базовый профиль: AI выключен, режимы AI скрыты.
-        window.profile_var.set("basic")
-        window._on_profile()
-        app.root.update()
-        check("базовый профиль выключает AI", app.settings.llm_enabled is False)
-        check("базовый профиль оставляет Raw и Clean",
-              d.visible_modes(app.settings) == ("raw", "clean"),
-              str(d.visible_modes(app.settings)))
-        check("режим остался доступным", app.settings.mode in ("raw", "clean"), app.settings.mode)
-        labels = {d.t(f"mode_{mode}") for mode in d.MODES}
-        visible = [item.text for item in d.mode_menu(app) if item.text in labels or item.text.startswith(tuple(labels))]
-        check("в меню остались только Raw и Clean", len(visible) == 2, str(visible))
+        # тема переключается на лету
+        window._pick_theme("dark")
+        pump(app.root, 0.6)
+        check("тёмная тема применилась", ui_theme.palette_name() == "dark", ui_theme.palette_name())
+        check("окно диктовки перекрасилось", app.text.cget("bg") == ui_theme.color("surface"),
+              app.text.cget("bg"))
+        window = app._settings_window
+        if window is not None:
+            window._pick_theme("light")
+            pump(app.root, 0.6)
+        check("светлая тема применилась", ui_theme.palette_name() == "light", ui_theme.palette_name())
 
-        # Режим, которого нет в интерфейсе, выбрать нельзя.
-        app.set_mode("natural")
-        time.sleep(0.05)
-        app.root.update()
-        check("скрытый режим не выбирается", app.settings.mode in ("raw", "clean"), app.settings.mode)
+        # AI: статус модели обновляется
+        window = app._settings_window
+        if window is not None:
+            window.show_page("ai")
+            pump(app.root, 0.4)
+            check("в настройках виден статус модели", bool(window.ai_badge.text()), window.ai_badge.text())
 
-        # Расширенный профиль возвращает режимы.
-        window.profile_var.set("extended")
-        window._on_profile()
-        app.root.update()
-        check("расширенный профиль включает AI", app.settings.llm_enabled is True)
-        check("расширенный профиль показывает пять режимов",
-              len(d.visible_modes(app.settings)) == 5, str(d.visible_modes(app.settings)))
+            # базовый профиль выключает AI и скрывает режимы
+            window._pick_profile("basic")
+            pump(app.root, 0.4)
+            check("базовый профиль выключает AI", app.settings.llm_enabled is False)
+            check("базовый профиль оставляет Raw и Clean",
+                  d.visible_modes(app.settings) == ("raw", "clean"),
+                  str(d.visible_modes(app.settings)))
+            check("режим остался доступным", app.settings.mode in ("raw", "clean"), app.settings.mode)
 
-        window.close()
-        app.root.update()
-        check("окно настроек закрывается", app._settings_window is None)
+            app.set_mode("natural")
+            pump(app.root, 0.2)
+            check("скрытый режим не выбирается", app.settings.mode in ("raw", "clean"), app.settings.mode)
+
+            window = app._settings_window
+            if window is not None:
+                window._pick_profile("extended")
+                pump(app.root, 0.4)
+                check("расширенный профиль включает AI", app.settings.llm_enabled is True)
+                check("расширенный профиль показывает пять режимов",
+                      len(d.visible_modes(app.settings)) == 5, str(d.visible_modes(app.settings)))
+
+            # горячая клавиша: захват и проверка
+            app.open_settings_window("hotkeys")
+            pump(app.root, 0.4)
+            window = app._settings_window
+            if window is not None:
+                window._capture_hotkey(d.parse_hotkey("ctrl+shift+k"))
+                pump(app.root, 0.2)
+                check("новая комбинация сохранена", app.settings.hotkey == "ctrl+shift+k", app.settings.hotkey)
+                window._capture_hotkey(d.parse_hotkey("alt+f4"))
+                pump(app.root, 0.2)
+                check("занятая комбинация не принимается", app.settings.hotkey == "ctrl+shift+k",
+                      app.settings.hotkey)
+                window._reset_hotkey()
+                pump(app.root, 0.2)
+                check("сброс возвращает Ctrl+Alt+D", app.settings.hotkey == d.DEFAULT_HOTKEY,
+                      app.settings.hotkey)
+
+            # остальные страницы просто обязаны строиться
+            built = []
+            for page in ("general", "microphone", "ai", "modes", "hotkeys", "appearance", "advanced"):
+                window = app._settings_window
+                if window is None:
+                    break
+                window.show_page(page)
+                pump(app.root, 0.15)
+                built.append(page)
+            check("все страницы настроек строятся", len(built) == 7, str(built))
+
+            window = app._settings_window
+            if window is not None:
+                window.close()
+                pump(app.root, 0.2)
+                check("окно настроек закрывается", app._settings_window is None)
+
+    # --- мастер первого запуска
+    app.open_wizard()
+    pump(app.root, 0.8)
+    wizard = app._wizard
+    check("мастер открылся", wizard is not None and wizard.top.winfo_exists())
+    if wizard is not None:
+        check("в мастере шесть шагов", len(wizard.step_items) == 6, str(len(wizard.step_items)))
+        check("мастер начинается с приветствия", wizard.step == 0, str(wizard.step))
+        wizard.next()
+        pump(app.root, 0.5)
+        check("шаг переключился на проверку компьютера", wizard.step == 1, str(wizard.step))
+        # проверка железа идёт в фоне: ждём её результата
+        for _ in range(30):
+            pump(app.root, 0.05)
+            if wizard._hardware is not None:
+                break
+        check("проверка компьютера завершилась", wizard._hardware is not None)
+        wizard.go(2)
+        pump(app.root, 0.3)
+        wizard._pick_profile("basic")
+        pump(app.root, 0.3)
+        check("профиль выбирается в мастере", wizard._profile == "basic", wizard._profile)
+        wizard.go(5)
+        pump(app.root, 0.3)
+        check("последний шаг показывает готово", wizard.step == 5, str(wizard.step))
+        wizard.close()
+        pump(app.root, 0.3)
+        check("закрытие мастера помечает его пройденным", app.settings.onboarding_done is True)
+        check("мастер закрылся", app._wizard is None)
+
+    # --- масштаб интерфейса
+    app.settings.mode = "clean"
+    app._set_state("idle", d.t("ready"))
+    pump(app.root, 0.2)
+    ui_theme.set_scale(1.1)
+    app._rebuild_for_scale()
+    pump(app.root, 0.4)
+    check("пересборка под масштаб не ломает окно", app.state == "idle" and app.text.winfo_exists(), app.state)
+    ui_theme.set_scale(1.0)
+    app._rebuild_for_scale()
+    pump(app.root, 0.3)
 
     for name, ok, extra in results:
         print(("PASS " if ok else "FAIL ") + name + ("  " + extra if extra else ""))

@@ -1,5 +1,5 @@
 #define AppName "Dictation"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #define AppPublisher "Luwga"
 #define AppUrl "https://github.com/luwga/dictation"
 
@@ -28,6 +28,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 Source: "..\dictation.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dictation_ui\*.py"; DestDir: "{app}\dictation_ui"; Flags: ignoreversion recursesubdirs
 Source: "..\terms.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion

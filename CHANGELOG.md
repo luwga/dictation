@@ -1,0 +1,68 @@
+# Changelog
+
+## 0.2.0
+
+The release that turns the prototype into something a first-time user can set
+up and live with. Recognition, SAGE and the Qwen integration are unchanged from
+the 0.2.0 stabilization work; everything below is product work on top of it.
+
+### Added
+
+- **New interface.** A design system with light and dark themes, one accent
+  colour, drawn controls (buttons, switches, segmented controls, dropdowns,
+  cards, scroll areas) and a waveform that shows input level while recording.
+- **First run wizard.** Six steps: welcome, machine check, configuration,
+  microphone test, optional components, summary. Re-runnable from settings.
+- **Settings window** with seven sections: General, Microphone, AI and models,
+  Modes, Shortcuts, Appearance, Advanced. Everything applies immediately.
+- **Configurable global shortcut** with conflict checks (Windows key, reserved
+  combinations, missing Ctrl or Alt) and a reset to `Ctrl+Alt+D`.
+- **Appearance settings**: light / dark / follow Windows, interface scale from
+  90% to 150%, animations on / off / follow Windows.
+- **Microphone test** in settings and in the wizard: records 1.5 seconds and
+  shows a level meter plus a plain-language verdict.
+- **Start with Windows**, show the window on start, keep dictation history.
+- **Separate interface and dictation languages.** The interface language no
+  longer has to match the recognition language.
+- **Diagnostics**: save or copy a report with versions, hardware, model state
+  and the last errors. No audio, no dictated text.
+- **Log file** at `%APPDATA%\Dictation\logs` with 1 MB rotation.
+- **Cancel a model download.** Partial chunks stay on disk and resume later.
+- **Personal dictionary switch** and **SAGE corrector switch**, both applied
+  without a restart.
+- `--setup` to open the wizard from the command line.
+
+### Changed
+
+- The floating window now shows what it is doing in words, not only a coloured
+  dot: waiting, listening, correcting, typing, done, error, and what to do next.
+- Errors offer the next action (retry or open settings) instead of a bare line
+  of red text.
+- `Esc` and the shortcut behave the same in every state; editing is still
+  preserved before the window hides.
+- Deleting the editing model is available in settings, behind a confirmation.
+
+### Fixed
+
+- The main window re-measured and resized correctly on every state change.
+- A broken `hotkey` value in the settings file no longer prevents startup.
+- Theme switching no longer leaves half-painted windows.
+- Settings from 0.1.0 (microphone only) load cleanly; unknown keys are ignored.
+
+### Known limits
+
+- Not tested on a GPU with 8 GB of VRAM. Extended profile needs about 5 GB free;
+  an OOM falls back to SAGE and keeps the text, but this is not hardware-tested.
+- English and multi-language runs are covered by unit tests only, not by live
+  quality measurements. AI modes stay available for Russian only, on purpose.
+- Full SHA256 verification of the weights is not implemented: the download is
+  checked by file size, index and manifest structure. Downloading 3.8 GB again
+  on every launch to hash it would cost minutes.
+- Model download speed depends on the ModelScope mirror.
+- No automatic update check; the app shows the version and links to releases.
+
+## 0.1.0
+
+First public release: GigaAM-v4 recognition, SAGE FRED-T5 correction, five
+processing modes, tray, `Ctrl+Alt+D`, clipboard, term dictionary, Windows
+installer, Russian and English interface.
