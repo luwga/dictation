@@ -37,8 +37,20 @@ cut at pauses and text appears in chunks, not letter by letter.
 
 ## Install
 
-Requirements: Windows 10/11, Python 3.13 (the script installs it via `uv`),
-an NVIDIA GPU with CUDA 12.8+ (RTX 50xx and newer), about 4 GB of free VRAM.
+Requirements: Windows 10/11, an NVIDIA GPU with CUDA 12.8+ (RTX 50xx and newer),
+about 4 GB of free VRAM.
+
+### Windows installer
+
+Download [DictationSetup-0.1.0.exe](https://github.com/luwga/dictation/releases/latest)
+and run it. The app is installed into `%LOCALAPPDATA%\Dictation`; the installer
+downloads Python 3.13, PyTorch for CUDA 12.8 and the models (about 4 GB, ten to
+twenty minutes depending on the connection), then adds a Start Menu shortcut.
+No admin rights and no Python knowledge needed.
+
+### From source
+
+Requirements: Python 3.13 (the script installs it via `uv`).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
@@ -47,6 +59,8 @@ powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 The script creates `.venv`, installs PyTorch for CUDA 12.8, the dependencies and
 the `gigaam` package, then downloads the weights (around 850 MB) and warms the
 models up. `-SkipModels` skips the download.
+
+To rebuild the installer: `powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1`.
 
 ## Usage
 

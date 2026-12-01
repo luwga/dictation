@@ -79,14 +79,30 @@ SAGE обучена только на русском, поэтому для не
 
 ## Установка
 
+Требования: Windows 10/11, видеокарта NVIDIA с CUDA 12.8+ (RTX 50xx и новее),
+около 4 ГБ свободной видеопамяти.
+
+### Установщик для Windows
+
+Скачайте [DictationSetup-0.1.0.exe](https://github.com/luwga/dictation/releases/latest)
+и запустите. Приложение ставится в `%LOCALAPPDATA%\Dictation`; установщик сам
+скачивает Python 3.13, PyTorch с CUDA 12.8 и модели (около 4 ГБ, от десяти до
+двадцати минут в зависимости от канала), затем создаёт ярлык в меню «Пуск».
+Права администратора и знание Python не нужны.
+
+### Из исходников
+
+Требуется Python 3.13 (скрипт поставит сам через `uv`).
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 ```
 
 Скрипт создаёт `.venv`, ставит `torch`/`torchaudio` из индекса `cu128`,
-зависимости (включая `pystray`, `pynput`, `pillow` для трея и клавиши),
-пакет `gigaam`, затем скачивает веса и прогревает модели. Флаг `-SkipModels`
-пропускает скачивание.
+зависимости и пакет `gigaam`, затем скачивает веса (около 850 МБ) и прогревает
+модели. Флаг `-SkipModels` пропускает скачивание.
+
+Пересобрать установщик: `powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1`.
 
 ## Запуск
 
