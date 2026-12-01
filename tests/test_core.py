@@ -21,6 +21,23 @@ def glossary() -> d.TermGlossary:
 
 
 @pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("Microphone (G733 Gaming Headset)", 35),
+        ("microphone (g733 gaming headset)", 35),
+        # Имя из списка в трее обрезано до 31 символа MME: это тот же микрофон.
+        ("Microphone (Logitech G733 Gamin", 14),
+        ("Yeti Stereo", None),
+        ("", None),
+    ],
+)
+def test_match_device_by_name(name: str, expected: int | None) -> None:
+    devices = [(1, "Microsoft Sound Mapper - Input"), (14, "Microphone (Logitech G733 Gamin"),
+               (35, "Microphone (G733 Gaming Headset)")]
+    assert d.match_device(devices, name) == expected
+
+
+@pytest.mark.parametrize(
     "source, expected",
     [
         ("настроил докер", "настроил Docker"),

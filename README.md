@@ -86,6 +86,133 @@ so no console window appears.
 Test without a microphone: `--demo samples\example.wav` replays a file through
 the same pipeline, including the animation and the clipboard copy.
 
+## Processing modes
+
+Every dictation goes through one of five modes. The default is **Clean** — the
+behaviour the app has always had.
+
+| Mode | Engine | What it does |
+|---|---|---|
+| **Raw** | none | the recognition result as it came out, whatever punctuation and case GigaAM produced |
+| **Clean** | SAGE-95M + `terms.json` | punctuation, capitalisation, obvious recognition errors; wording is kept |
+| **Natural** | Qwen3-1.7B | spoken speech becomes written text: filler words and repeats go away |
+| **Polish** | Qwen3-1.7B | tidier structure and wording, same meaning |
+| **Developer** | Qwen3-1.7B | technology names in Latin script, commands, paths and code preserved |
+
+Switch in the tray (**Mode**) or with `--mode natural`. The choice is
+remembered in `%APPDATA%\Dictation\settings.json`, and the current mode is shown
+in the window header. Raw and Clean never load the AI model at all.
+
+Three configuration profiles keep the app usable on any machine:
+
+| Profile | What you get | Who it is for |
+|---|---|---|
+| **Basic** | GigaAM + Raw + Clean (SAGE) | no NVIDIA GPU, little memory, or no wish to spend it on AI |
+| **Extended** | the above + Qwen3-1.7B, Natural, Polish, Developer | a machine with ~6 GB of free VRAM |
+| **Custom** | whatever you switch on yourself | your call |
+
+On the first run the app looks at free VRAM and RAM and picks a profile — it
+never ties this to the video card's name and never forbids anything. If memory
+is tight you get a warning instead of a refusal: the profile is still offered,
+with the numbers shown. Change it any time in **Settings → AI and processing**
+(`--profile basic` also works).
+
+## Settings: AI and processing
+
+Tray → **Settings…** opens one small window:
+
+- **Configuration** — Basic / Extended / Custom.
+- **AI editing** — one checkbox. Off means Natural, Polish and Developer are
+  gone from the UI and the app behaves exactly like the basic profile.
+- **Qwen3-1.7B model** — status in plain words (*not downloaded (3.8 GB)*,
+  *downloaded, not loaded*, *loading…*, *loaded and ready*, *error: …*) plus
+  three buttons: download, load now, unload from memory.
+- **Default mode** — pick the mode the app starts in.
+- **Show modes** — tick which AI modes appear in the tray; Raw and Clean are
+  always there.
+- **Unload after idle** — never / 5 / 15 / 30 minutes.
+
+Everything is stored in `%APPDATA%\Dictation\settings.json`. The same switches
+exist on the command line: `--mode`, `--no-llm`, `--profile`,
+`--download-editor`, `--editor-status`.
+
+### The editing model
+
+Natural, Polish and Developer need Qwen3-1.7B, 3.8 GB on disk. **Nothing is
+downloaded automatically and nothing large happens without your click**:
+
+```powershell
+.\.venv\Scripts\python.exe dictation.py --download-editor   # 3.8 GB, from the ModelScope mirror
+.\.venv\Scripts\python.exe dictation.py --editor-status     # installed or not, size, device
+```
+
+or **Settings → Qwen3-1.7B model → Download**. The download resumes after a
+dropped connection (64 MB chunks) and is verified by size and by a manifest:
+a half-downloaded file is never treated as a working model.
+
+Until the weights are there, these three modes are hidden and the app says the
+model is not downloaded. If you pick one anyway, the header tells you what is
+missing — it never downloads anything by itself.
+
+The model loads on first use (about 15 s), one request at a time, and is
+unloaded automatically after the idle period you choose, or from the tray.
+Off means off: `--no-llm`, the checkbox, or picking Basic.
+
+### If memory runs out
+
+If the model does not fit (CUDA out of memory), the app does not crash: it
+unloads the model, keeps the recognised text, falls back to SAGE and says so in
+the header, suggesting Raw or Clean. The same fallback happens on any load or
+generation failure. Repeating a dictation will not retry the load in a loop —
+only an explicit **Load now** tries again.
+
+The peak measured here is 4.9 GB of VRAM for the whole process (recognition +
+SAGE + model), so a 16 GB card has plenty of room. **An 8 GB card has not been
+tested**: the fallback path exists and is covered by tests, but it is not the
+same as running it on real hardware. If you are on 8 GB, expect the model to
+fit tightly or not at all, and use Basic or Raw when in doubt — the header will
+tell you what happened.
+
+### Measured on RTX 5060 Ti 16 GB, Ryzen 5 7500F
+
+70 test phrases per mode, the same ones used for the model comparison:
+
+| Mode | Average | p95 | VRAM peak | RAM peak | chrF | Text unchanged |
+|---|---|---|---|---|---|---|
+| Raw | 0.00 s | 0.00 s | 1.5 GB | 0.7 GB | 0.860 | — |
+| Clean | 0.67 s | 1.29 s | 1.5 GB | 1.5 GB | 0.939 | — |
+| Natural | 2.80 s | 6.93 s | 4.9 GB | 4.7 GB | 0.877 | 19% |
+| Polish | 3.22 s | 8.67 s | 4.9 GB | 4.9 GB | 0.873 | 16% |
+| Developer | 3.46 s | 8.52 s | 4.9 GB | 4.9 GB | 0.920 | 3% |
+
+"Text unchanged" is the share of phrases where the model decided nothing needed
+editing — the header then says *Text checked, no changes needed* instead of
+pretending something happened.
+
+VRAM is for the whole process: recognition plus SAGE plus the editing model.
+The p95 column is the honest one — a long dictation takes 7–8 seconds. Measured
+with `python -m tools.bench_v02`; raw numbers in
+[experiments/results/v02_app.json](experiments/results/v02_app.json).
+
+### If something fails
+
+Missing model, failed load, or an unusable answer: the dictation still
+finishes. The text falls back to the SAGE result, the header explains what
+happened, and with `--save-sessions` the raw recognition result stays in
+`.sessions/`. The recognised text is never lost.
+
+### Honest limits
+
+- These modes are tuned for Russian. With `--lang en` or `--lang multi` they are
+  ignored and the text comes out as recognised.
+- The 1.7B model is small: it sometimes declines to edit a phrase and sometimes
+  rewrites more than asked. The app rejects answers more than twice as long as
+  the input, but it cannot check meaning.
+- Formal style is not implemented yet.
+- Nothing is sent anywhere: the app makes no network calls after the weights are
+  downloaded, and there is no telemetry. Reading the result before pasting it is
+  still your job.
+
 ## How the text appears
 
 While you speak, the window types the streaming result, speeding up when
@@ -99,6 +226,23 @@ After you stop:
    "Done, text is in the clipboard".
 
 Starting a new dictation during the animation cancels it instantly.
+
+## Microphone and editing
+
+The tray menu has a **Microphone** submenu with every input device found; the
+choice is remembered in `%APPDATA%\Dictation\settings.json` and survives
+reboots and unplugging the headset, because the device is stored by name, not by
+index. From the command line: `--list-mics` prints the devices with their
+indices, `--mic "Microphone (fifine Microphone)"` or `--mic 1` picks one and
+remembers it. If the saved device disappears, dictation falls back to the system
+default until it comes back.
+
+Once the header says "Done, text is in the clipboard", the `edit` item next to
+the hotkey label turns the window into a text field: fix a word, then `Esc` or
+`Ctrl+Enter` (or just `Ctrl+Alt+D`, which saves and starts the next dictation).
+The window retypes the corrected text and the clipboard is updated. `Ctrl+C`
+and `Ctrl+A` work inside the window; there is no undo, the previous version is
+gone.
 
 ## Term dictionary
 
@@ -135,6 +279,42 @@ gave the same 3.23%, so a second pass is not worth it.
 On live speech the same modes scored: 160 ms 14.07%, 640 ms 12.59%, VAD
 longform 13.33%, CTC 14.07%, GigaAM-v3-e2e 17.04%.
 
+## Why not the cloud
+
+Cloud dictation is genuinely convenient: nothing to install, no GPU needed, a
+new language the moment someone asks. Those are real advantages. Here is what
+this project trades them for.
+
+- **Audio never leaves the machine.** Dictation goes into mail, tickets, private
+  chats and personal notes, and it is the one input nobody proofreads before it
+  hits the field. A local model has nothing to leak, no retention window to
+  trust and no policy that changes next quarter. The source is short enough to
+  check: `dictation.py` downloads model weights once and makes no other network
+  calls. There is no telemetry and no analytics.
+- **No subscription.** Models are MIT and run once downloaded; the cost is the
+  GPU you already own.
+- **Latency is the GPU's, not the network's.** First text after 0.8 s of
+  speech, 220–300 ms per corrected phrase. A good network is comparable, a bad
+  one is not.
+- **It keeps working on a plane, in a tunnel, behind a corporate proxy that
+  blocks it.** Offline is not a feature here, it is the default.
+
+What it costs, honestly:
+
+- You need an NVIDIA GPU (RTX 20xx or newer) and about 4 GB of VRAM — the
+  Russian models alone are around 850 MB.
+- The first install is 4 GB and takes tens of minutes; cloud dictation takes a
+  signup.
+- The model is fixed to what fits in that VRAM. A cloud service with a
+  thousand-billion+ parameter model will beat it on hard audio: accents,
+  overlapping talk, noise, names from every country.
+- No shared history, sync or server-side cleanup of your transcripts.
+
+For short English dictation into a web page, a cloud service is fine and
+nothing here is better. This is for the case where the text itself is the
+sensitive part, or where privacy does not have to be a promise made in a
+marketing page.
+
 ## Limitations
 
 - Terms must first be heard correctly. The dictionary fixes spelling, not a
@@ -150,11 +330,16 @@ longform 13.33%, CTC 14.07%, GigaAM-v3-e2e 17.04%.
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests -q
+.\.venv\Scripts\python.exe -m pytest tests -q      # 99 tests
+.\.venv\Scripts\python.exe -m tools.check_ui       # 26 UI checks
 ```
 
-21 tests over the term dictionary, text cleanup and splitting. They need no GPU
-and run in a fraction of a second.
+The tests need no GPU and no downloaded models: the editor and the corrector are
+replaced by stubs, so the suite runs in about three seconds. They cover the term
+dictionary, text cleanup and splitting, microphone selection, mode routing, the
+"AI is optional" rules, CUDA-out-of-memory handling, idle unloading, the demo
+path (it can never silently record the microphone) and the integrity checks for
+downloaded weights.
 
 ## License
 
@@ -164,5 +349,5 @@ MIT too, Whisper is MIT, so local and commercial use is fine.
 ## Roadmap
 
 - Installer or a ready `.exe`, so nobody needs Python.
-- Microphone picker in the tray.
-- Editing the final text right in the window before copying.
+- Formal style (not implemented: it rewrites meaning too aggressively in tests).
+- Optional GGUF build of the editing model to halve its VRAM footprint.

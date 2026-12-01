@@ -1,0 +1,146 @@
+﻿{
+    "_id":  "6701646d8cd2f0acdc146a55",
+    "id":  "Vikhrmodels/Vikhr-Qwen-2.5-0.5b-Instruct",
+    "private":  false,
+    "pipeline_tag":  "text-generation",
+    "library_name":  "transformers",
+    "tags":  [
+                 "transformers",
+                 "safetensors",
+                 "qwen2",
+                 "text-generation",
+                 "conversational",
+                 "ru",
+                 "en",
+                 "dataset:Vikhrmodels/GrandMaster-PRO-MAX",
+                 "arxiv:2405.13929",
+                 "base_model:Qwen/Qwen2.5-0.5B-Instruct",
+                 "base_model:finetune:Qwen/Qwen2.5-0.5B-Instruct",
+                 "license:apache-2.0",
+                 "text-generation-inference",
+                 "endpoints_compatible",
+                 "deploy:azure",
+                 "region:us"
+             ],
+    "downloads":  1001,
+    "likes":  19,
+    "modelId":  "Vikhrmodels/Vikhr-Qwen-2.5-0.5b-Instruct",
+    "author":  "Vikhrmodels",
+    "sha":  "9f827ac4ff36bed1fc6a6d5a41148e2bebb2301e",
+    "lastModified":  "2024-10-27T22:39:42.000Z",
+    "gated":  false,
+    "disabled":  false,
+    "model-index":  null,
+    "config":  {
+                   "architectures":  [
+                                         "Qwen2ForCausalLM"
+                                     ],
+                   "model_type":  "qwen2",
+                   "tokenizer_config":  {
+                                            "bos_token":  null,
+                                            "eos_token":  "\u003c|im_end|\u003e",
+                                            "unk_token":  null,
+                                            "pad_token":  "\u003c|endoftext|\u003e",
+                                            "chat_template":  "{%- if tools %}\n    {{- \u0027\u003c|im_start|\u003esystem\\n\u0027 }}\n    {%- if messages[0][\u0027role\u0027] == \u0027system\u0027 %}\n        {{- messages[0][\u0027content\u0027] }}\n    {%- else %}\n        {{- \u0027You are Qwen, created by Alibaba Cloud. You are a helpful assistant.\u0027 }}\n    {%- endif %}\n    {{- \"\\n\\n# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within \u003ctools\u003e\u003c/tools\u003e XML tags:\\n\u003ctools\u003e\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n\u003c/tools\u003e\\n\\nFor each function call, return a json object with function name and arguments within \u003ctool_call\u003e\u003c/tool_call\u003e XML tags:\\n\u003ctool_call\u003e\\n{\\\"name\\\": \u003cfunction-name\u003e, \\\"arguments\\\": \u003cargs-json-object\u003e}\\n\u003c/tool_call\u003e\u003c|im_end|\u003e\\n\" }}\n{%- else %}\n    {%- if messages[0][\u0027role\u0027] == \u0027system\u0027 %}\n        {{- \u0027\u003c|im_start|\u003esystem\\n\u0027 + messages[0][\u0027content\u0027] + \u0027\u003c|im_end|\u003e\\n\u0027 }}\n    {%- else %}\n        {{- \u0027\u003c|im_start|\u003esystem\\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.\u003c|im_end|\u003e\\n\u0027 }}\n    {%- endif %}\n{%- endif %}\n{%- for message in messages %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) or (message.role == \"assistant\" and not message.tool_calls) %}\n        {{- \u0027\u003c|im_start|\u003e\u0027 + message.role + \u0027\\n\u0027 + message.content + \u0027\u003c|im_end|\u003e\u0027 + \u0027\\n\u0027 }}\n    {%- elif message.role == \"assistant\" %}\n        {{- \u0027\u003c|im_start|\u003e\u0027 + message.role }}\n        {%- if message.content %}\n            {{- \u0027\\n\u0027 + message.content }}\n        {%- endif %}\n        {%- for tool_call in message.tool_calls %}\n            {%- if tool_call.function is defined %}\n                {%- set tool_call = tool_call.function %}\n            {%- endif %}\n            {{- \u0027\\n\u003ctool_call\u003e\\n{\"name\": \"\u0027 }}\n            {{- tool_call.name }}\n            {{- \u0027\", \"arguments\": \u0027 }}\n            {{- tool_call.arguments | tojson }}\n            {{- \u0027}\\n\u003c/tool_call\u003e\u0027 }}\n        {%- endfor %}\n        {{- \u0027\u003c|im_end|\u003e\\n\u0027 }}\n    {%- elif message.role == \"tool\" %}\n        {%- if (loop.index0 == 0) or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- \u0027\u003c|im_start|\u003euser\u0027 }}\n        {%- endif %}\n        {{- \u0027\\n\u003ctool_response\u003e\\n\u0027 }}\n        {{- message.content }}\n        {{- \u0027\\n\u003c/tool_response\u003e\u0027 }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- \u0027\u003c|im_end|\u003e\\n\u0027 }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- \u0027\u003c|im_start|\u003eassistant\\n\u0027 }}\n{%- endif %}\n"
+                                        }
+               },
+    "cardData":  {
+                     "library_name":  "transformers",
+                     "model_name":  "Vikhr-Qwen-2.5-0.5b-Instruct",
+                     "base_model":  [
+                                        "Qwen/Qwen2.5-0.5B-Instruct"
+                                    ],
+                     "language":  [
+                                      "ru",
+                                      "en"
+                                  ],
+                     "license":  "apache-2.0",
+                     "datasets":  [
+                                      "Vikhrmodels/GrandMaster-PRO-MAX"
+                                  ]
+                 },
+    "transformersInfo":  {
+                             "auto_model":  "AutoModelForCausalLM",
+                             "pipeline_tag":  "text-generation",
+                             "processor":  "AutoTokenizer"
+                         },
+    "siblings":  [
+                     {
+                         "rfilename":  ".gitattributes",
+                         "blobId":  "52373fe24473b1aa44333d318f578ae6bf04b49b",
+                         "size":  1570
+                     },
+                     {
+                         "rfilename":  "README.md",
+                         "blobId":  "994c3c9ff98b86cf1fe83edc47f04d50e8ff6b69",
+                         "size":  8394
+                     },
+                     {
+                         "rfilename":  "added_tokens.json",
+                         "blobId":  "482ced4679301bf287ebb310bdd1790eb4514232",
+                         "size":  605
+                     },
+                     {
+                         "rfilename":  "config.json",
+                         "blobId":  "e829ac3bbd2a0e055e287f3254b5d03b3b56deaf",
+                         "size":  730
+                     },
+                     {
+                         "rfilename":  "generation_config.json",
+                         "blobId":  "5219873d2fe76d283bd9e0f9ba155375506be003",
+                         "size":  242
+                     },
+                     {
+                         "rfilename":  "merges.txt",
+                         "blobId":  "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+                         "size":  1671853
+                     },
+                     {
+                         "rfilename":  "model.safetensors",
+                         "blobId":  "f2897a454112b37649d26a83857c52888989c5e0",
+                         "size":  987611904,
+                         "lfs":  {
+                                     "sha256":  "79c6fe7ea0725279a03f47f84179c12d13c26ef8dac7ef5b3422f275959bc495",
+                                     "size":  987611904,
+                                     "pointerSize":  134
+                                 }
+                     },
+                     {
+                         "rfilename":  "special_tokens_map.json",
+                         "blobId":  "ac23c0aaa2434523c494330aeb79c58395378103",
+                         "size":  613
+                     },
+                     {
+                         "rfilename":  "tokenizer.json",
+                         "blobId":  "51ebb3ba93988c73bbd83a3c163a14343fbc5b06",
+                         "size":  11421896,
+                         "lfs":  {
+                                     "sha256":  "9c5ae00e602b8860cbd784ba82a8aa14e8feecec692e7076590d014d7b7fdafa",
+                                     "size":  11421896,
+                                     "pointerSize":  133
+                                 }
+                     },
+                     {
+                         "rfilename":  "tokenizer_config.json",
+                         "blobId":  "8adf747ccaf85ff9587338cee6ed6be027b98210",
+                         "size":  7306
+                     },
+                     {
+                         "rfilename":  "vocab.json",
+                         "blobId":  "4783fe10ac3adce15ac8f358ef5462739852c569",
+                         "size":  2776833
+                     }
+                 ],
+    "spaces":  [
+                   "MrSimple07/RuSimulBench_arena",
+                   "Menhaus/velosearch"
+               ],
+    "createdAt":  "2024-10-05T16:08:13.000Z",
+    "safetensors":  {
+                        "parameters":  {
+                                           "F16":  493789952
+                                       },
+                        "total":  493789952
+                    },
+    "usedStorage":  999033800
+}

@@ -1,0 +1,63 @@
+{
+  "version": 0,
+  "note": "Черновые кейсы только для проверки самого стенда, не для оценки качества. Настоящий датасет — cases.json.",
+  "cases": [
+    {
+      "id": "smoke-01",
+      "category": "it_terms",
+      "source": "constructed",
+      "source_ref": "smoke",
+      "raw": "короче я запушил в гитхаб но сиай упал на тестах надо смотреть логи докера и версию торча",
+      "reference": "Короче, я запушил в GitHub, но CI упал на тестах: надо смотреть логи Docker и версию torch.",
+      "modes": {
+        "clean": "Короче, я запушил в GitHub, но CI упал на тестах, надо смотреть логи Docker и версию torch.",
+        "natural": "Я запушил в GitHub, но CI упал на тестах. Нужно посмотреть логи Docker и версию torch.",
+        "polish": "Я отправил изменения в GitHub, однако CI упал на тестах. Стоит проверить логи Docker и версию torch.",
+        "formal": "Изменения направлены в GitHub, однако сборка CI завершилась неудачно. Требуется проверить журналы Docker и версию torch.",
+        "developer": "Короче, я запушил в GitHub, но CI упал на тестах. Надо смотреть логи Docker и версию torch."
+      },
+      "must_keep": ["GitHub", "CI", "Docker", "torch"],
+      "must_not_add": ["Jenkins", "Linux"],
+      "difficulty": "easy",
+      "notes": ""
+    },
+    {
+      "id": "smoke-02",
+      "category": "filler_words",
+      "source": "constructed",
+      "source_ref": "smoke",
+      "raw": "ну вот значит такая история короче в общем я пришёл и как бы сразу понял что что-то не так",
+      "reference": "Я пришёл и сразу понял, что что-то не так.",
+      "modes": {
+        "clean": "Ну вот, значит, такая история, короче, в общем, я пришёл и как бы сразу понял, что что-то не так.",
+        "natural": "Я пришёл и сразу понял, что что-то не так.",
+        "polish": "Придя, я сразу понял, что что-то не так.",
+        "formal": "Прибыв на место, я сразу обнаружил, что что-то не так.",
+        "developer": null
+      },
+      "must_keep": [],
+      "must_not_add": [],
+      "difficulty": "medium",
+      "notes": ""
+    },
+    {
+      "id": "smoke-03",
+      "category": "asr_errors",
+      "source": "constructed",
+      "source_ref": "smoke",
+      "raw": "питон видит только цпу а не джи и ошибка про куда поэтому нужен торч с поддержкой косто двадцать восемь",
+      "reference": "Python видит только CPU, а не GPU: ошибка про CUDA, поэтому нужен torch с поддержкой cu128.",
+      "modes": {
+        "clean": "Python видит только CPU, а не GPU, ошибка про CUDA, поэтому нужен torch с поддержкой cu128.",
+        "natural": "Python видит только CPU, а не GPU, и выдаёт ошибку про CUDA. Поэтому нужен torch с поддержкой cu128.",
+        "polish": "Python видит только CPU, но не GPU и сообщает об ошибке CUDA. Следовательно, необходим torch с поддержкой cu128.",
+        "formal": "Python определяет только CPU, но не GPU, и выдаёт ошибку CUDA. В связи с этим требуется torch с поддержкой cu128.",
+        "developer": "Python видит только CPU, а не GPU, ошибка про CUDA. Нужен torch с поддержкой cu128."
+      },
+      "must_keep": ["Python", "CPU", "GPU", "CUDA", "torch", "cu128"],
+      "must_not_add": ["Windows", "NVIDIA"],
+      "difficulty": "hard",
+      "notes": ""
+    }
+  ]
+}

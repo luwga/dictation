@@ -1,0 +1,150 @@
+﻿{
+    "_id":  "66968312a6b069206ad465f1",
+    "id":  "AnatoliiPotapov/T-lite-instruct-0.1",
+    "private":  false,
+    "pipeline_tag":  "text-generation",
+    "library_name":  "transformers",
+    "tags":  [
+                 "transformers",
+                 "safetensors",
+                 "llama",
+                 "text-generation",
+                 "conversational",
+                 "ru",
+                 "text-generation-inference",
+                 "endpoints_compatible",
+                 "region:us"
+             ],
+    "downloads":  88,
+    "likes":  103,
+    "modelId":  "AnatoliiPotapov/T-lite-instruct-0.1",
+    "author":  "AnatoliiPotapov",
+    "sha":  "d346cb648c2e302461edfe72528f1999d2ef88b5",
+    "lastModified":  "2024-09-25T10:44:32.000Z",
+    "gated":  false,
+    "disabled":  false,
+    "model-index":  null,
+    "config":  {
+                   "architectures":  [
+                                         "LlamaForCausalLM"
+                                     ],
+                   "model_type":  "llama",
+                   "tokenizer_config":  {
+                                            "bos_token":  "\u003c|begin_of_text|\u003e",
+                                            "eos_token":  "\u003c|end_of_text|\u003e",
+                                            "unk_token":  "\u003cunk\u003e",
+                                            "sep_token":  "\u003csep\u003e",
+                                            "pad_token":  "\u003cpad\u003e",
+                                            "chat_template":  "{% set loop_messages = messages %}{% for message in loop_messages %}{% set content = \u0027\u003c|start_header_id|\u003e\u0027 + message[\u0027role\u0027] + \u0027\u003c|end_header_id|\u003e\n\n\u0027+ message[\u0027content\u0027] | trim + \u0027\u003c|eot_id|\u003e\u0027 %}{% if loop.index0 == 0 %}{% set content = bos_token + content %}{% endif %}{{ content }}{% endfor %}{% if add_generation_prompt %}{{ \u0027\u003c|start_header_id|\u003eassistant\u003c|end_header_id|\u003e\n\n\u0027 }}{% endif %}"
+                                        }
+               },
+    "cardData":  {
+                     "language":  [
+                                      "ru"
+                                  ]
+                 },
+    "transformersInfo":  {
+                             "auto_model":  "AutoModelForCausalLM",
+                             "pipeline_tag":  "text-generation",
+                             "processor":  "AutoTokenizer"
+                         },
+    "siblings":  [
+                     {
+                         "rfilename":  ".gitattributes",
+                         "blobId":  "a6344aac8c09253b3b630fb776ae94478aa0275b",
+                         "size":  1519
+                     },
+                     {
+                         "rfilename":  "LICENSE",
+                         "blobId":  "00c3041def27476256d6d938d07883970ba5638e",
+                         "size":  475
+                     },
+                     {
+                         "rfilename":  "README.md",
+                         "blobId":  "75bc3305a6e89972dc17d94ff2b8800bbab5f1f9",
+                         "size":  7554
+                     },
+                     {
+                         "rfilename":  "config.json",
+                         "blobId":  "3e74499221c0b73016ce98d4262f4896596d151c",
+                         "size":  702
+                     },
+                     {
+                         "rfilename":  "generation_config.json",
+                         "blobId":  "d5bda2458ff037be653fac34990b4e75dc9e1fa7",
+                         "size":  121
+                     },
+                     {
+                         "rfilename":  "model-00001-of-00004.safetensors",
+                         "blobId":  "28d25a023b86be5e0500c3f8396917e1c4d6bcfb",
+                         "size":  4976723248,
+                         "lfs":  {
+                                     "sha256":  "15a1ca7adb2160fa92d2c23848654ae740866d7bc15a3f6a70ef27a492629018",
+                                     "size":  4976723248,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model-00002-of-00004.safetensors",
+                         "blobId":  "3b5e1c8d2e6d231dda0bc57024b870f4ea625c3a",
+                         "size":  4999802720,
+                         "lfs":  {
+                                     "sha256":  "5b684ecca33b9f422ad6ceb7f3d29c56df99f864451c0f396c0d964dbcab66a8",
+                                     "size":  4999802720,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model-00003-of-00004.safetensors",
+                         "blobId":  "201c3c15f59a982fb8a5f22d9eaf11d3958a4d74",
+                         "size":  4915916176,
+                         "lfs":  {
+                                     "sha256":  "de2e47a0081df29792c64feb89f8266c3c14b954de89885b4964b11d6ae5a1d3",
+                                     "size":  4915916176,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model-00004-of-00004.safetensors",
+                         "blobId":  "8e84ba9cdd1ddc1f593fe872a43fca5e2b511dd0",
+                         "size":  1168163384,
+                         "lfs":  {
+                                     "sha256":  "3301851291d157b6d76cbe1f370f096d356f97dfb3be950cd498594cd36306d3",
+                                     "size":  1168163384,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model.safetensors.index.json",
+                         "blobId":  "e734f8f9bcabe95e936a11f19b77148f54640122",
+                         "size":  23950
+                     },
+                     {
+                         "rfilename":  "special_tokens_map.json",
+                         "blobId":  "5cf2058c1acf4e9d313cd703740c001262f9e427",
+                         "size":  715
+                     },
+                     {
+                         "rfilename":  "tokenizer.json",
+                         "blobId":  "bd997c8947f3d1c05eddcf6cf393f1a6e7446af2",
+                         "size":  9085009
+                     },
+                     {
+                         "rfilename":  "tokenizer_config.json",
+                         "blobId":  "d8b18299d826e2303edd723ca319f503fadbb6ee",
+                         "size":  51543
+                     }
+                 ],
+    "spaces":  [
+                   "ivpich/t-lite",
+                   "victor-chur/test-tinkoff"
+               ],
+    "createdAt":  "2024-07-16T14:26:26.000Z",
+    "safetensors":  {
+                        "parameters":  {
+                                           "BF16":  8030285824
+                                       },
+                        "total":  8030285824
+                    },
+    "usedStorage":  16060605528
+}

@@ -1,0 +1,173 @@
+﻿{
+    "_id":  "6949218ac66f557bc5a16333",
+    "id":  "t-tech/T-lite-it-2.1",
+    "private":  false,
+    "pipeline_tag":  "text-generation",
+    "library_name":  "transformers",
+    "tags":  [
+                 "transformers",
+                 "safetensors",
+                 "qwen3",
+                 "text-generation",
+                 "conversational",
+                 "ru",
+                 "arxiv:2512.10430",
+                 "base_model:Qwen/Qwen3-8B",
+                 "base_model:finetune:Qwen/Qwen3-8B",
+                 "license:apache-2.0",
+                 "text-generation-inference",
+                 "endpoints_compatible",
+                 "region:us"
+             ],
+    "downloads":  4059,
+    "likes":  30,
+    "modelId":  "t-tech/T-lite-it-2.1",
+    "author":  "t-tech",
+    "sha":  "d125c970c553de58fcee3c937d5e4867d4a448d8",
+    "lastModified":  "2025-12-23T13:08:32.000Z",
+    "gated":  false,
+    "disabled":  false,
+    "model-index":  null,
+    "config":  {
+                   "architectures":  [
+                                         "Qwen3ForCausalLM"
+                                     ],
+                   "model_type":  "qwen3",
+                   "tokenizer_config":  {
+                                            "bos_token":  null,
+                                            "eos_token":  "\u003c|im_end|\u003e",
+                                            "unk_token":  null,
+                                            "pad_token":  "\u003c|endoftext|\u003e",
+                                            "chat_template":  "{%- if tools %}\n    {{- \u0027\u003c|im_start|\u003esystem\\n\u0027 }}\n    {%- if messages[0].role == \u0027system\u0027 %}\n        {{- messages[0].content + \u0027\\n\\n\u0027 }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within \u003ctools\u003e\u003c/tools\u003e XML tags:\\n\u003ctools\u003e\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n\u003c/tools\u003e\\n\\nFor each function call, return a json object with function name and arguments within \u003ctool_call\u003e\u003c/tool_call\u003e XML tags:\\n\u003ctool_call\u003e\\n{\\\"name\\\": \u003cfunction-name\u003e, \\\"arguments\\\": \u003cargs-json-object\u003e}\\n\u003c/tool_call\u003e\u003c|im_end|\u003e\\n\" }}\n{%- else %}\n    {%- if messages[0].role == \u0027system\u0027 %}\n        {{- \u0027\u003c|im_start|\u003esystem\\n\u0027 + messages[0].content + \u0027\u003c|im_end|\u003e\\n\u0027 }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- if ns.multi_step_tool and message.role == \"user\" and message.content is string and not(message.content.startswith(\u0027\u003ctool_response\u003e\u0027) and message.content.endswith(\u0027\u003c/tool_response\u003e\u0027)) %}\n        {%- set ns.multi_step_tool = false %}\n        {%- set ns.last_query_index = index %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if message.content is string %}\n        {%- set content = message.content %}\n    {%- else %}\n        {%- set content = \u0027\u0027 %}\n    {%- endif %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- \u0027\u003c|im_start|\u003e\u0027 + message.role + \u0027\\n\u0027 + content + \u0027\u003c|im_end|\u003e\u0027 + \u0027\\n\u0027 }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set reasoning_content = \u0027\u0027 %}\n        {%- if message.reasoning_content is string %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if \u0027\u003c/think\u003e\u0027 in content %}\n                {%- set reasoning_content = content.split(\u0027\u003c/think\u003e\u0027)[0].rstrip(\u0027\\n\u0027).split(\u0027\u003cthink\u003e\u0027)[-1].lstrip(\u0027\\n\u0027) %}\n                {%- set content = content.split(\u0027\u003c/think\u003e\u0027)[-1].lstrip(\u0027\\n\u0027) %}\n            {%- endif %}\n        {%- endif %}\n        {%- if loop.index0 \u003e ns.last_query_index %}\n            {%- if loop.last or (not loop.last and reasoning_content) %}\n                {{- \u0027\u003c|im_start|\u003e\u0027 + message.role + \u0027\\n\u003cthink\u003e\\n\u0027 + reasoning_content.strip(\u0027\\n\u0027) + \u0027\\n\u003c/think\u003e\\n\\n\u0027 + content.lstrip(\u0027\\n\u0027) }}\n            {%- else %}\n                {{- \u0027\u003c|im_start|\u003e\u0027 + message.role + \u0027\\n\u0027 + content }}\n            {%- endif %}\n        {%- else %}\n            {{- \u0027\u003c|im_start|\u003e\u0027 + message.role + \u0027\\n\u0027 + content }}\n        {%- endif %}\n        {%- if message.tool_calls %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if (loop.first and content) or (not loop.first) %}\n                    {{- \u0027\\n\u0027 }}\n                {%- endif %}\n                {%- if tool_call.function %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {{- \u0027\u003ctool_call\u003e\\n{\"name\": \"\u0027 }}\n                {{- tool_call.name }}\n                {{- \u0027\", \"arguments\": \u0027 }}\n                {%- if tool_call.arguments is string %}\n                    {{- tool_call.arguments }}\n                {%- else %}\n                    {{- tool_call.arguments | tojson }}\n                {%- endif %}\n                {{- \u0027}\\n\u003c/tool_call\u003e\u0027 }}\n            {%- endfor %}\n        {%- endif %}\n        {{- \u0027\u003c|im_end|\u003e\\n\u0027 }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.first or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- \u0027\u003c|im_start|\u003euser\u0027 }}\n        {%- endif %}\n        {{- \u0027\\n\u003ctool_response\u003e\\n\u0027 }}\n        {{- content }}\n        {{- \u0027\\n\u003c/tool_response\u003e\u0027 }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- \u0027\u003c|im_end|\u003e\\n\u0027 }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- \u0027\u003c|im_start|\u003eassistant\\n\u003cthink\u003e\\n\\n\u003c/think\u003e\\n\\n\u0027 }}\n{%- endif %}"
+                                        }
+               },
+    "cardData":  {
+                     "license":  "apache-2.0",
+                     "language":  [
+                                      "ru"
+                                  ],
+                     "base_model":  [
+                                        "Qwen/Qwen3-8B"
+                                    ],
+                     "pipeline_tag":  "text-generation",
+                     "library_name":  "transformers"
+                 },
+    "transformersInfo":  {
+                             "auto_model":  "AutoModelForCausalLM",
+                             "pipeline_tag":  "text-generation",
+                             "processor":  "AutoTokenizer"
+                         },
+    "siblings":  [
+                     {
+                         "rfilename":  ".gitattributes",
+                         "blobId":  "52373fe24473b1aa44333d318f578ae6bf04b49b",
+                         "size":  1570
+                     },
+                     {
+                         "rfilename":  "README.md",
+                         "blobId":  "0720d69ef808bb8ed74af9c4a4032b9ec7926969",
+                         "size":  10758
+                     },
+                     {
+                         "rfilename":  "added_tokens.json",
+                         "blobId":  "42604350d86dee2d690db622ea5ad0997c401d7c",
+                         "size":  680
+                     },
+                     {
+                         "rfilename":  "config.json",
+                         "blobId":  "822f443e55520813057f2100941fb7bfc850aa8f",
+                         "size":  1565
+                     },
+                     {
+                         "rfilename":  "generation_config.json",
+                         "blobId":  "12722b0ff4df42ed0e246bdadf8426f3340761ef",
+                         "size":  220
+                     },
+                     {
+                         "rfilename":  "merges.txt",
+                         "blobId":  "0959e454407f76bccb6fac6695ce7f4af61d56c3",
+                         "size":  2425519
+                     },
+                     {
+                         "rfilename":  "model-00001-of-00004.safetensors",
+                         "blobId":  "9f9544a93293f87c1d0178340bd1f9bf35165a70",
+                         "size":  4900234272,
+                         "lfs":  {
+                                     "sha256":  "3b7e59ce73acd21a7b9a504a09b39f8806a1b04dc46dcc8c8b54d0fb4f58f711",
+                                     "size":  4900234272,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model-00002-of-00004.safetensors",
+                         "blobId":  "dac70db47c439eedf6c47e17bc55c1eb45c5aa82",
+                         "size":  4915960368,
+                         "lfs":  {
+                                     "sha256":  "869e6f3e9c706256a165117b50a03897e546fe3153a4cd5fc0efa7da5b9f3460",
+                                     "size":  4915960368,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model-00003-of-00004.safetensors",
+                         "blobId":  "e0956e31950a6385852351e4dc40ad5e95d46d12",
+                         "size":  4983068496,
+                         "lfs":  {
+                                     "sha256":  "0f80e1fb2a7104c2a368a96891c9031feac3a20b071d7c6dc1f45d29787502e6",
+                                     "size":  4983068496,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model-00004-of-00004.safetensors",
+                         "blobId":  "f7969673a28e183c44c9ea9b256ce5a3d84f6643",
+                         "size":  1578206840,
+                         "lfs":  {
+                                     "sha256":  "30d6f2d2dc0ad9acaf2672b5b27e07df45c9ad65919dc37d333a1f103346b0e1",
+                                     "size":  1578206840,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "model.safetensors.index.json",
+                         "blobId":  "8fe158be80b1d2fa664c6244541188b149ee2e29",
+                         "size":  32878
+                     },
+                     {
+                         "rfilename":  "special_tokens_map.json",
+                         "blobId":  "e16d2ebd08b38ec8a57f44e5870aea6e0676067d",
+                         "size":  616
+                     },
+                     {
+                         "rfilename":  "tokenizer.json",
+                         "blobId":  "61af2984c6c05965f611a6d43c920fc8f0d8155d",
+                         "size":  13040411,
+                         "lfs":  {
+                                     "sha256":  "f021b3d276c7b8f00a2a2412bc360a9079b2572eb159d7bcee3810acb4507a4e",
+                                     "size":  13040411,
+                                     "pointerSize":  133
+                                 }
+                     },
+                     {
+                         "rfilename":  "tokenizer_config.json",
+                         "blobId":  "9227a476b5af30db01c0a6166e9c9432345d3163",
+                         "size":  9651
+                     },
+                     {
+                         "rfilename":  "vocab.json",
+                         "blobId":  "5f26db16aac4d6fdea3486895d1be115236c5455",
+                         "size":  3337054
+                     }
+                 ],
+    "spaces":  [
+
+               ],
+    "createdAt":  "2025-12-22T10:46:34.000Z",
+    "safetensors":  {
+                        "parameters":  {
+                                           "BF16":  8188711936
+                                       },
+                        "total":  8188711936
+                    },
+    "usedStorage":  16390510387
+}

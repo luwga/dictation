@@ -1,0 +1,122 @@
+﻿{
+    "_id":  "63fdbca249632f13d0612b49",
+    "id":  "ai-forever/FRED-T5-large",
+    "private":  false,
+    "library_name":  "transformers",
+    "tags":  [
+                 "transformers",
+                 "pytorch",
+                 "t5",
+                 "text2text-generation",
+                 "ru",
+                 "arxiv:2309.10931",
+                 "arxiv:2205.05131",
+                 "license:apache-2.0",
+                 "text-generation-inference",
+                 "endpoints_compatible",
+                 "deploy:azure",
+                 "region:us"
+             ],
+    "downloads":  1259,
+    "likes":  28,
+    "modelId":  "ai-forever/FRED-T5-large",
+    "author":  "ai-forever",
+    "sha":  "6e975f28be6e77dc3a3d5d6854bccd0a1dc2bbe9",
+    "lastModified":  "2023-12-05T18:51:32.000Z",
+    "gated":  false,
+    "disabled":  false,
+    "mask_token":  "\u003cmask\u003e",
+    "model-index":  null,
+    "config":  {
+                   "architectures":  [
+                                         "T5ForConditionalGeneration"
+                                     ],
+                   "model_type":  "t5",
+                   "tokenizer_config":  {
+                                            "bos_token":  "\u003cs\u003e",
+                                            "eos_token":  "\u003c/s\u003e",
+                                            "unk_token":  "\u003cunk\u003e",
+                                            "pad_token":  "\u003cpad\u003e",
+                                            "mask_token":  "\u003cmask\u003e"
+                                        }
+               },
+    "cardData":  {
+                     "language":  [
+                                      "ru"
+                                  ],
+                     "license":  "apache-2.0"
+                 },
+    "transformersInfo":  {
+                             "auto_model":  "AutoModelForSeq2SeqLM",
+                             "pipeline_tag":  "text2text-generation",
+                             "processor":  "AutoTokenizer"
+                         },
+    "siblings":  [
+                     {
+                         "rfilename":  ".gitattributes",
+                         "blobId":  "c7d9f3332a950355d5a77d85000f05e6f45435ea",
+                         "size":  1477
+                     },
+                     {
+                         "rfilename":  "README.md",
+                         "blobId":  "7656fa8f1d55ccb694fe0660a2c7263cb4cd4dcd",
+                         "size":  3659
+                     },
+                     {
+                         "rfilename":  "added_tokens.json",
+                         "blobId":  "952dd83cfb92e8c2114b97e469f3123552781ecf",
+                         "size":  2501
+                     },
+                     {
+                         "rfilename":  "config.json",
+                         "blobId":  "40747571f669dabb72ef9ade63b899eb38cd3753",
+                         "size":  653
+                     },
+                     {
+                         "rfilename":  "merges.txt",
+                         "blobId":  "8d6ce0fc5b6c262020ff8f8b07c8511a19b13778",
+                         "size":  1270925
+                     },
+                     {
+                         "rfilename":  "pytorch_model.bin",
+                         "blobId":  "3d76e08a8edbc2cbee2b99b40089b77e217ce83d",
+                         "size":  3282242213,
+                         "lfs":  {
+                                     "sha256":  "b873fd806ddbfc7e37b99a63de592bccbbf1d4c9fcef80a4a0c40a8d64f52b4d",
+                                     "size":  3282242213,
+                                     "pointerSize":  135
+                                 }
+                     },
+                     {
+                         "rfilename":  "special_tokens_map.json",
+                         "blobId":  "1ca6de7fc0e91fd7c9f0be529596a307906d5dca",
+                         "size":  574
+                     },
+                     {
+                         "rfilename":  "tokenizer_config.json",
+                         "blobId":  "ada02a2174777c9da0e3277cf3a484476849e062",
+                         "size":  20215
+                     },
+                     {
+                         "rfilename":  "training_args.bin",
+                         "blobId":  "e023a907f4233ea1e1be3fcadcf4f75f8c370d7e",
+                         "size":  1967,
+                         "lfs":  {
+                                     "sha256":  "e75ca194c0e976f039a6dcc90e41169124e96867b29ce16fec9adba1737dc783",
+                                     "size":  1967,
+                                     "pointerSize":  129
+                                 }
+                     },
+                     {
+                         "rfilename":  "vocab.json",
+                         "blobId":  "29154a654dcb0b71c25a9ea6df60a9a34f302a4f",
+                         "size":  1713123
+                     }
+                 ],
+    "spaces":  [
+                   "Andrew3875/ai-forever-FRED-T5-large",
+                   "MihaAsleep/ozarenie-book-rag"
+               ],
+    "createdAt":  "2023-02-28T08:34:42.000Z",
+    "usedStorage":  13128418716
+}

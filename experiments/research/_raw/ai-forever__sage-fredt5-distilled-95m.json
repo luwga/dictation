@@ -1,0 +1,394 @@
+﻿{
+    "_id":  "65eec81c3ec9c2d5f8b49e5f",
+    "id":  "ai-forever/sage-fredt5-distilled-95m",
+    "private":  false,
+    "library_name":  "transformers",
+    "tags":  [
+                 "transformers",
+                 "safetensors",
+                 "t5",
+                 "text2text-generation",
+                 "spellchecking",
+                 "pytorch",
+                 "natural language generation",
+                 "ru",
+                 "dataset:ai-forever/spellcheck_punctuation_benchmark",
+                 "license:mit",
+                 "model-index",
+                 "text-generation-inference",
+                 "endpoints_compatible",
+                 "deploy:azure",
+                 "region:us"
+             ],
+    "downloads":  2333,
+    "likes":  21,
+    "modelId":  "ai-forever/sage-fredt5-distilled-95m",
+    "author":  "ai-forever",
+    "sha":  "ed51b4a46603931380951a3d8456685c9215864f",
+    "lastModified":  "2024-04-18T15:17:42.000Z",
+    "gated":  false,
+    "disabled":  false,
+    "mask_token":  "\u003cmask\u003e",
+    "model-index":  [
+                        {
+                            "name":  "sage-fredt5-distilled-95m",
+                            "results":  [
+                                            {
+                                                "task":  {
+                                                             "type":  "text-generation"
+                                                         },
+                                                "dataset":  {
+                                                                "type":  "spellcheck_benchmark",
+                                                                "name":  "RUSpellRU (spell\u0026punct)"
+                                                            },
+                                                "metrics":  [
+                                                                {
+                                                                    "name":  "F1 (spell)",
+                                                                    "type":  "f1_spell",
+                                                                    "value":  78.9,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (punct)",
+                                                                    "type":  "f1_punct",
+                                                                    "value":  83.6,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (case)",
+                                                                    "type":  "f1_case",
+                                                                    "value":  93.5,
+                                                                    "verified":  false
+                                                                }
+                                                            ]
+                                            },
+                                            {
+                                                "task":  {
+                                                             "type":  "text-generation"
+                                                         },
+                                                "dataset":  {
+                                                                "type":  "spellcheck_benchmark",
+                                                                "name":  "MultidomainGold (spell\u0026punct)"
+                                                            },
+                                                "metrics":  [
+                                                                {
+                                                                    "name":  "F1 (spell)",
+                                                                    "type":  "f1_spell",
+                                                                    "value":  73.4,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (punct)",
+                                                                    "type":  "f1_punct",
+                                                                    "value":  65,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (case)",
+                                                                    "type":  "f1_case",
+                                                                    "value":  77.9,
+                                                                    "verified":  false
+                                                                }
+                                                            ]
+                                            },
+                                            {
+                                                "task":  {
+                                                             "type":  "text-generation"
+                                                         },
+                                                "dataset":  {
+                                                                "type":  "spellcheck_benchmark",
+                                                                "name":  "MedSpellchecker (spell\u0026punct)"
+                                                            },
+                                                "metrics":  [
+                                                                {
+                                                                    "name":  "F1 (spell)",
+                                                                    "type":  "f1_spell",
+                                                                    "value":  64.9,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (punct)",
+                                                                    "type":  "f1_punct",
+                                                                    "value":  70,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (case)",
+                                                                    "type":  "f1_case",
+                                                                    "value":  68.7,
+                                                                    "verified":  false
+                                                                }
+                                                            ]
+                                            },
+                                            {
+                                                "task":  {
+                                                             "type":  "text-generation"
+                                                         },
+                                                "dataset":  {
+                                                                "type":  "spellcheck_benchmark",
+                                                                "name":  "GitHubTypoCorpusRu (spell\u0026punct)"
+                                                            },
+                                                "metrics":  [
+                                                                {
+                                                                    "name":  "F1 (spell)",
+                                                                    "type":  "f1_spell",
+                                                                    "value":  52.7,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (punct)",
+                                                                    "type":  "f1_punct",
+                                                                    "value":  42.1,
+                                                                    "verified":  false
+                                                                },
+                                                                {
+                                                                    "name":  "F1 (case)",
+                                                                    "type":  "f1_case",
+                                                                    "value":  36.3,
+                                                                    "verified":  false
+                                                                }
+                                                            ]
+                                            }
+                                        ]
+                        }
+                    ],
+    "config":  {
+                   "architectures":  [
+                                         "T5ForConditionalGeneration"
+                                     ],
+                   "model_type":  "t5",
+                   "tokenizer_config":  {
+                                            "bos_token":  "\u003cLM\u003e",
+                                            "eos_token":  "\u003c/s\u003e",
+                                            "unk_token":  "\u003cunk\u003e",
+                                            "pad_token":  "\u003cpad\u003e",
+                                            "mask_token":  "\u003cmask\u003e"
+                                        }
+               },
+    "cardData":  {
+                     "language":  [
+                                      "ru"
+                                  ],
+                     "tags":  [
+                                  "spellchecking",
+                                  "pytorch",
+                                  "natural language generation"
+                              ],
+                     "license":  "mit",
+                     "metrics":  [
+                                     "precision",
+                                     "recall",
+                                     "f1"
+                                 ],
+                     "library_name":  "transformers",
+                     "model-index":  [
+                                         {
+                                             "name":  "sage-fredt5-distilled-95m",
+                                             "results":  [
+                                                             {
+                                                                 "task":  {
+                                                                              "type":  "text-generation"
+                                                                          },
+                                                                 "dataset":  {
+                                                                                 "type":  "spellcheck_benchmark",
+                                                                                 "name":  "RUSpellRU (spell\u0026punct)"
+                                                                             },
+                                                                 "metrics":  [
+                                                                                 {
+                                                                                     "name":  "F1 (spell)",
+                                                                                     "type":  "f1_spell",
+                                                                                     "value":  78.9,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (punct)",
+                                                                                     "type":  "f1_punct",
+                                                                                     "value":  83.6,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (case)",
+                                                                                     "type":  "f1_case",
+                                                                                     "value":  93.5,
+                                                                                     "verified":  false
+                                                                                 }
+                                                                             ]
+                                                             },
+                                                             {
+                                                                 "task":  {
+                                                                              "type":  "text-generation"
+                                                                          },
+                                                                 "dataset":  {
+                                                                                 "type":  "spellcheck_benchmark",
+                                                                                 "name":  "MultidomainGold (spell\u0026punct)"
+                                                                             },
+                                                                 "metrics":  [
+                                                                                 {
+                                                                                     "name":  "F1 (spell)",
+                                                                                     "type":  "f1_spell",
+                                                                                     "value":  73.4,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (punct)",
+                                                                                     "type":  "f1_punct",
+                                                                                     "value":  65,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (case)",
+                                                                                     "type":  "f1_case",
+                                                                                     "value":  77.9,
+                                                                                     "verified":  false
+                                                                                 }
+                                                                             ]
+                                                             },
+                                                             {
+                                                                 "task":  {
+                                                                              "type":  "text-generation"
+                                                                          },
+                                                                 "dataset":  {
+                                                                                 "type":  "spellcheck_benchmark",
+                                                                                 "name":  "MedSpellchecker (spell\u0026punct)"
+                                                                             },
+                                                                 "metrics":  [
+                                                                                 {
+                                                                                     "name":  "F1 (spell)",
+                                                                                     "type":  "f1_spell",
+                                                                                     "value":  64.9,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (punct)",
+                                                                                     "type":  "f1_punct",
+                                                                                     "value":  70,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (case)",
+                                                                                     "type":  "f1_case",
+                                                                                     "value":  68.7,
+                                                                                     "verified":  false
+                                                                                 }
+                                                                             ]
+                                                             },
+                                                             {
+                                                                 "task":  {
+                                                                              "type":  "text-generation"
+                                                                          },
+                                                                 "dataset":  {
+                                                                                 "type":  "spellcheck_benchmark",
+                                                                                 "name":  "GitHubTypoCorpusRu (spell\u0026punct)"
+                                                                             },
+                                                                 "metrics":  [
+                                                                                 {
+                                                                                     "name":  "F1 (spell)",
+                                                                                     "type":  "f1_spell",
+                                                                                     "value":  52.7,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (punct)",
+                                                                                     "type":  "f1_punct",
+                                                                                     "value":  42.1,
+                                                                                     "verified":  false
+                                                                                 },
+                                                                                 {
+                                                                                     "name":  "F1 (case)",
+                                                                                     "type":  "f1_case",
+                                                                                     "value":  36.3,
+                                                                                     "verified":  false
+                                                                                 }
+                                                                             ]
+                                                             }
+                                                         ]
+                                         }
+                                     ],
+                     "datasets":  [
+                                      "ai-forever/spellcheck_punctuation_benchmark"
+                                  ]
+                 },
+    "transformersInfo":  {
+                             "auto_model":  "AutoModelForSeq2SeqLM",
+                             "pipeline_tag":  "text2text-generation",
+                             "processor":  "AutoTokenizer"
+                         },
+    "siblings":  [
+                     {
+                         "rfilename":  ".gitattributes",
+                         "blobId":  "a6344aac8c09253b3b630fb776ae94478aa0275b",
+                         "size":  1519
+                     },
+                     {
+                         "rfilename":  ".gitignore",
+                         "blobId":  "e43b0f988953ae3a84b00331d0ccf5f7d51cb3cf",
+                         "size":  10
+                     },
+                     {
+                         "rfilename":  "README.md",
+                         "blobId":  "f901b507effcf9d0fbed59bf4c9fae1edbbd7a70",
+                         "size":  9272
+                     },
+                     {
+                         "rfilename":  "added_tokens.json",
+                         "blobId":  "da3bae607e99483149a101766b62641bbca93120",
+                         "size":  2718
+                     },
+                     {
+                         "rfilename":  "config.json",
+                         "blobId":  "41a13c6269ae15f34007cb350175a7e903f3cf2f",
+                         "size":  789
+                     },
+                     {
+                         "rfilename":  "generation_config.json",
+                         "blobId":  "43eb1b9e619d01798f73acf0aa795792e66c80ff",
+                         "size":  184
+                     },
+                     {
+                         "rfilename":  "images/sage_banner.jpg",
+                         "blobId":  "4031054b677568877e7c886a63c76d4619e346bb",
+                         "size":  44852
+                     },
+                     {
+                         "rfilename":  "merges.txt",
+                         "blobId":  "8d6ce0fc5b6c262020ff8f8b07c8511a19b13778",
+                         "size":  1270925
+                     },
+                     {
+                         "rfilename":  "model.safetensors",
+                         "blobId":  "6b53bf99a7ce033ac4a8df30fccf51deca8bfbbb",
+                         "size":  382561704,
+                         "lfs":  {
+                                     "sha256":  "e005b48ae460cbf5f82f0f3da8b13d5df7c2c98eb1e02ed8a7d525d3de7a9bfe",
+                                     "size":  382561704,
+                                     "pointerSize":  134
+                                 }
+                     },
+                     {
+                         "rfilename":  "special_tokens_map.json",
+                         "blobId":  "5060e6433b485fb8546dc6b9dc6adb27f5cdf3e7",
+                         "size":  689
+                     },
+                     {
+                         "rfilename":  "tokenizer_config.json",
+                         "blobId":  "838b588f040435593f2dc1e42061e6ddb2931e8f",
+                         "size":  20309
+                     },
+                     {
+                         "rfilename":  "vocab.json",
+                         "blobId":  "c893ef3435919b30fa05fffb65d176e1601f8f65",
+                         "size":  1813640
+                     }
+                 ],
+    "spaces":  [
+                   "ai-forever/sage"
+               ],
+    "createdAt":  "2024-03-11T09:00:12.000Z",
+    "safetensors":  {
+                        "parameters":  {
+                                           "F32":  95634816
+                                       },
+                        "total":  95634816
+                    },
+    "usedStorage":  1147725970
+}
