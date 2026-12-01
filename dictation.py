@@ -30,6 +30,7 @@ from typing import Any
 
 import numpy as np
 
+import winpaste
 from dictation_ui import widgets
 from dictation_ui.settings_window import SettingsWindow
 from dictation_ui.theme import (
@@ -139,6 +140,13 @@ class Settings:
     clean_use_glossary: bool = True
     # Диктовки сохраняются в .sessions/ — выключено по умолчанию.
     save_sessions: bool = False
+    # Что делать с готовым текстом: вставлять в активное окно (paste) или
+    # только копировать в буфер (copy). По умолчанию — copy: включать
+    # автоматическую вставку без ведома пользователя нельзя.
+    paste_mode: str = "copy"
+    # Спрашивали ли пользователя о вставке. Нужно, чтобы обновление с 0.1.0
+    # задало вопрос один раз, а не включало вставку молча.
+    paste_mode_asked: bool = False
 
 
 # sage95     : distilled SAGE, быстрый, но слабее на редких словах
@@ -191,7 +199,24 @@ MODE_SHORT = {
 # Промпт под каждый режим: natural/polish — подробный, developer — короткий.
 # Проверено замерами: с подробным промптом Qwen3-1.7B в режиме developer
 # возвращает текст без изменений в 63% случаев, с коротким — в 7%.
-STATUS_BUSY = {'recording', 'finishing', 'correcting', 'printing'}
+STATUS_BUSY = {'recording', 'finishing', 'correcting', 'printing', 'editing', 'pasting'}
+
+# Почему текст остался в буфере вместо вставки. Ключи причин приходят из
+# winpaste.decide_paste и winpaste.PasteOutcome.
+PASTE_REASONS = {
+    "mode_copy",
+    "no_target",
+    "own_target",
+    "closed",
+    "no_foreground",
+    "switched",
+    "focus",
+    "elevated",
+    "clipboard_busy",
+    "sendinput",
+    "empty",
+    "unavailable",
+}
 
 MODE_PROMPT_KIND = {
     "natural": "detailed",
@@ -683,6 +708,74 @@ STRINGS = {
         "wizard_summary_mic": "Микрофон",
         "wizard_finish_hotkey": "Нажмите {combo}, чтобы начать диктовку.",
         "wizard_finish_hint": "Окно диктовки можно перетащить. Esc скрывает его, текст остаётся в буфере обмена.",
+
+        # --- автоматическая вставка
+        "pasting": "Вставляю в {app}…",
+        "pasting_hint": "Фокус переходит в {app}. Не переключайте окна.",
+        "footer_pasting": "Вставляю текст в активное окно.",
+        "pasted_title": "Текст вставлен",
+        "pasted_footer": "Вставлено в «{app}». Буфер обмена остался вашим.",
+        "paste_copied_title": "Текст в буфере",
+        "paste_reason_no_target": "Вставлять некуда: диктовка началась в окне Dictation. Текст скопирован.",
+        "paste_reason_own_target": "В собственное окно текст не вставляется. Текст скопирован.",
+        "paste_reason_closed": "Исходное окно закрыто. Текст скопирован.",
+        "paste_reason_no_foreground": "Активное окно не определено. Текст скопирован.",
+        "paste_reason_switched": "Вы переключились в другое приложение, вставка отменена. Текст скопирован.",
+        "paste_reason_focus": "Не удалось вернуть фокус в исходное окно. Текст скопирован.",
+        "paste_reason_elevated": "Исходное приложение запущено с правами администратора, Windows запрещает вставку туда. Текст скопирован.",
+        "paste_reason_clipboard_busy": "Буфер обмена занят другой программой. Текст скопирован.",
+        "paste_reason_sendinput": "Windows не принял нажатие клавиш. Текст скопирован.",
+        "paste_reason_empty": "Пустой текст не вставляется. Текст скопирован.",
+        "paste_reason_unavailable": "Автоматическая вставка недоступна в этой системе. Текст скопирован.",
+        "paste_reason_failed": "Не удалось вставить текст. Текст скопирован.",
+        "paste_prompt_title": "Куда девается текст",
+        "paste_prompt_body": "Dictation может сразу вставлять готовый текст туда, где вы печатали. На мгновение он записывает текст в буфер обмена и сразу возвращает прежнее содержимое.",
+        "paste_prompt_paste": "Вставлять сразу",
+        "paste_prompt_paste_hint": "Текст появляется в активном окне: Telegram, браузер, Word. Если окно закрыто или вы переключились, текст останется в буфере.",
+        "paste_prompt_copy": "Только копировать",
+        "paste_prompt_copy_hint": "Текст всегда остаётся в буфере обмена, вставляете его сами через Ctrl+V.",
+        "paste_prompt_later_hint": "Можно изменить в любой момент: Настройки → Вставка.",
+        "paste_choice_paste": "Автоматическая вставка включена",
+        "paste_choice_copy": "Готовый текст будет копироваться в буфер",
+        "nav_pasting": "Вставка",
+        "nav_pasting_hint": "Куда попадает готовый текст.",
+        "settings_paste_title": "Результат диктовки",
+        "settings_paste_hint": "Что делать с готовым текстом.",
+        "settings_paste_paste": "Вставлять в активное окно",
+        "settings_paste_copy": "Только копировать",
+        "settings_paste_state_on": "Текст вставляется туда, где вы начали диктовку. Буфер обмена возвращается к прежнему содержимому.",
+        "settings_paste_state_off": "Текст остаётся в буфере обмена. Вставляйте его сами через Ctrl+V.",
+        "settings_paste_how": "Как это работает",
+        "settings_paste_how_hint": "Три правила, которые защищают ваши окна и буфер.",
+        "settings_paste_how_target": "Целевое окно запоминается в момент нажатия горячей клавиши, до появления окна Dictation.",
+        "settings_paste_how_focus": "Если вы намеренно переключились в другое приложение, текст не вставляется: он копируется.",
+        "settings_paste_how_clipboard": "Буфер обмена сохраняется перед вставкой и восстанавливается после. Растровые изображения и метафайлы Windows восстановить не позволяет.",
+        "settings_paste_test": "Проверка вставки",
+        "settings_paste_test_hint": "Проверяет механизм на этом компьютере.",
+        "settings_paste_test_button": "Проверить вставку",
+        "settings_paste_test_note": "Откроется тестовое поле: приложение вставит в него текст тем же способом, что и в чужое окно.",
+        "settings_paste_test_title": "Проверка вставки",
+        "settings_paste_test_message": "Через секунду сюда будет вставлен текст. Не переключайте окна.",
+        "settings_paste_test_payload": "Проверка вставки: привет, мир!",
+        "settings_paste_test_wait": "Вставляю…",
+        "settings_paste_test_ok": "Вставка работает, буфер обмена восстановлен.",
+        "settings_paste_test_failed": "Вставка не сработала. Попробуйте ещё раз или выберите «Только копировать».",
+        "settings_paste_test_restore_failed": "Буфер обмена восстановить не удалось.",
+        "wizard_step_pasting": "Вставка",
+        "wizard_pasting_title": "Куда девать готовый текст",
+        "wizard_pasting_subtitle": "Это главное решение, его можно изменить позже.",
+        "wizard_pasting_paste": "Вставлять сразу",
+        "wizard_pasting_paste_body": "После диктовки текст появляется в том окне, где вы печатали: Telegram, браузер, Word, Notepad. Буфер обмена остаётся вашим.",
+        "wizard_pasting_copy": "Только копировать",
+        "wizard_pasting_copy_body": "Текст попадает в буфер обмена, вставляете его сами. Подходит, если вы часто копируете что-то ещё.",
+        "wizard_pasting_note": "Если исходное окно закрыто или вы переключились, текст не потеряется: он окажется в буфере обмена.",
+        "settings_model_verified_sha": "Файлы модели сверены с первоисточником по контрольным суммам.",
+        "settings_model_verified_local": "Хеши сохранены, но с первоисточником не сверены.",
+        "settings_model_verified_size": "Проверены только размеры файлов. Кнопка ниже сверяет их по контрольным суммам.",
+        "settings_model_verify_action": "Проверить файлы",
+        "settings_model_verifying": "Сверяю файлы модели с первоисточником. Это займёт до минуты.",
+        "model_verify_ok": "Файлы модели совпали с первоисточником",
+        "model_verify_failed": "Файлы модели не совпали с первоисточником: {problems}",
     },
     "en": {
         "app": "Dictation",
@@ -1020,6 +1113,74 @@ STRINGS = {
         "wizard_summary_mic": "Microphone",
         "wizard_finish_hotkey": "Press {combo} to start dictating.",
         "wizard_finish_hint": "The dictation window can be dragged. Esc hides it and the text stays in the clipboard.",
+
+        # --- automatic paste
+        "pasting": "Pasting into {app}…",
+        "pasting_hint": "Focus moves to {app}. Do not switch windows.",
+        "footer_pasting": "Pasting the text into the active window.",
+        "pasted_title": "Text pasted",
+        "pasted_footer": "Pasted into \"{app}\". Your clipboard is untouched.",
+        "paste_copied_title": "Text is in the clipboard",
+        "paste_reason_no_target": "Nowhere to paste: dictation started in the Dictation window. The text was copied.",
+        "paste_reason_own_target": "Dictation never pastes into its own window. The text was copied.",
+        "paste_reason_closed": "The original window was closed. The text was copied.",
+        "paste_reason_no_foreground": "The active window could not be determined. The text was copied.",
+        "paste_reason_switched": "You switched to another application, so the paste was cancelled. The text was copied.",
+        "paste_reason_focus": "Could not return focus to the original window. The text was copied.",
+        "paste_reason_elevated": "The original application runs as administrator, and Windows blocks input from here. The text was copied.",
+        "paste_reason_clipboard_busy": "Another program is holding the clipboard. The text was copied.",
+        "paste_reason_sendinput": "Windows refused the keystroke. The text was copied.",
+        "paste_reason_empty": "Empty text is not pasted. The text was copied.",
+        "paste_reason_unavailable": "Automatic paste is not available on this system. The text was copied.",
+        "paste_reason_failed": "Could not paste the text. The text was copied.",
+        "paste_prompt_title": "Where does the text go",
+        "paste_prompt_body": "Dictation can paste the finished text right where you were typing. For a moment it puts the text on the clipboard and restores the previous contents immediately after.",
+        "paste_prompt_paste": "Paste it",
+        "paste_prompt_paste_hint": "The text appears in the active window: Telegram, a browser, Word. If the window is closed or you switched, the text stays in the clipboard.",
+        "paste_prompt_copy": "Only copy it",
+        "paste_prompt_copy_hint": "The text always stays in the clipboard and you paste it yourself with Ctrl+V.",
+        "paste_prompt_later_hint": "Can be changed any time: Settings → Pasting.",
+        "paste_choice_paste": "Automatic paste is on",
+        "paste_choice_copy": "The finished text will be copied to the clipboard",
+        "nav_pasting": "Pasting",
+        "nav_pasting_hint": "Where the finished text goes.",
+        "settings_paste_title": "Dictation result",
+        "settings_paste_hint": "What happens to the finished text.",
+        "settings_paste_paste": "Paste into the active window",
+        "settings_paste_copy": "Only copy",
+        "settings_paste_state_on": "The text is pasted where you started dictating. The clipboard returns to its previous contents.",
+        "settings_paste_state_off": "The text stays in the clipboard. Paste it yourself with Ctrl+V.",
+        "settings_paste_how": "How it works",
+        "settings_paste_how_hint": "Three rules that protect your windows and your clipboard.",
+        "settings_paste_how_target": "The target window is remembered when you press the shortcut, before the Dictation window appears.",
+        "settings_paste_how_focus": "If you deliberately switched to another application, nothing is pasted: the text is copied instead.",
+        "settings_paste_how_clipboard": "The clipboard is saved before the paste and restored after it. Bitmaps and metafiles cannot be restored, because Windows does not allow copying them from another process.",
+        "settings_paste_test": "Paste check",
+        "settings_paste_test_hint": "Tests the mechanism on this computer.",
+        "settings_paste_test_button": "Check pasting",
+        "settings_paste_test_note": "A test field opens and the app pastes into it the same way it pastes into another window.",
+        "settings_paste_test_title": "Paste check",
+        "settings_paste_test_message": "In a second the text will be pasted here. Do not switch windows.",
+        "settings_paste_test_payload": "Paste check: hello, world!",
+        "settings_paste_test_wait": "Pasting…",
+        "settings_paste_test_ok": "Pasting works and the clipboard was restored.",
+        "settings_paste_test_failed": "Pasting did not work. Try again or choose Only copy.",
+        "settings_paste_test_restore_failed": "The clipboard could not be restored.",
+        "wizard_step_pasting": "Pasting",
+        "wizard_pasting_title": "Where the finished text should go",
+        "wizard_pasting_subtitle": "This is the main choice, and it can be changed later.",
+        "wizard_pasting_paste": "Paste it",
+        "wizard_pasting_paste_body": "After dictation the text appears in the window where you were typing: Telegram, a browser, Word, Notepad. Your clipboard stays yours.",
+        "wizard_pasting_copy": "Only copy it",
+        "wizard_pasting_copy_body": "The text goes to the clipboard and you paste it yourself. Useful if you copy other things often.",
+        "wizard_pasting_note": "If the original window is closed or you switched, nothing is lost: the text lands in the clipboard.",
+        "settings_model_verified_sha": "The model files were checked against the upstream checksums.",
+        "settings_model_verified_local": "Hashes are stored, but they were not checked against upstream.",
+        "settings_model_verified_size": "Only file sizes were checked. The button below compares the files against the upstream checksums.",
+        "settings_model_verify_action": "Check the files",
+        "settings_model_verifying": "Comparing the model files with upstream. This can take up to a minute.",
+        "model_verify_ok": "The model files match upstream",
+        "model_verify_failed": "The model files do not match upstream: {problems}",
     },
 }
 
@@ -1255,6 +1416,8 @@ def settings_snapshot(settings: Settings) -> dict:
         "clean_use_glossary": bool(settings.clean_use_glossary),
         "save_sessions": bool(settings.save_sessions),
         "lang": settings.lang,
+        "paste_mode": settings.paste_mode,
+        "paste_mode_asked": bool(settings.paste_mode_asked),
     }
 
 
@@ -1317,6 +1480,12 @@ def load_mode_choice(settings: Settings) -> None:
     if isinstance(hotkey, str) and parse_hotkey(hotkey):
         settings.hotkey = hotkey
     settings.lang = _stored_choice(values, "lang", ("ru", "en", "multi"), settings.lang)
+    # Новые версии не должны включать автоматическую вставку задним числом:
+    # без явного значения режим остаётся «только копировать», а вопрос
+    # пользователю задаёт paste_mode_asked = False.
+    settings.paste_mode = _stored_choice(values, "paste_mode", ("paste", "copy"), settings.paste_mode)
+    asked = values.get("paste_mode_asked")
+    settings.paste_mode_asked = asked if isinstance(asked, bool) else False
     # Режим мог остаться от конфигурации, где он был доступен: не показываем
     # выбранным то, чего в интерфейсе нет.
     if settings.mode not in visible_modes(settings):
@@ -1571,6 +1740,7 @@ def collect_diagnostics(settings: Settings, editor_state: tuple[str, str] = ("",
             "editor_disk_gb": round(editor_disk_size(), 2),
             "editor_state": state,
             "editor_error": error[:300],
+            "editor_verification": editor_verification(),
         },
         "settings": settings_snapshot(settings),
         "hotkey": format_hotkey(current_hotkey(settings)),
@@ -1605,6 +1775,7 @@ def format_diagnostics(report: dict) -> str:
         f"  Corrector: {models.get('corrector')}",
         f"  Editing model installed: {models.get('editor_installed')} ({models.get('editor_disk_gb')} GB)",
         f"  Editing model state: {models.get('editor_state') or 'unknown'}",
+        f"  Editing model verification: {models.get('editor_verification') or 'size'}",
     ]
     if models.get("editor_error"):
         lines.append(f"  Editing model error: {models['editor_error']}")
@@ -2274,6 +2445,40 @@ MANIFEST_NAME = ".manifest.json"
 DOWNLOADING_NAME = ".downloading"
 DOWNLOAD_CHUNK = 64 * 1024 * 1024
 
+# Доверенные контрольные суммы берутся у первоисточника весов. Приложение
+# качает с ModelScope, но те же файлы опубликованы в HuggingFace, и его API
+# отдаёт sha256 для больших файлов и git-sha1 для мелких. Хеш хранится в
+# манифесте: при каждом запуске 4 ГБ заново не пересчитываются.
+TRUSTED_SOURCE = "huggingface"
+TRUSTED_TREE_URL = "https://huggingface.co/api/models/{repo}/tree/main?recursive=true"
+TRUSTED_CACHE_NAME = ".trusted.json"
+
+
+def _http_json(url: str, timeout: float = 20.0):
+    import urllib.request
+
+    request = urllib.request.Request(url, headers={"User-Agent": f"Dictation/{APP_VERSION}"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _git_blob_sha1(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha1(b"blob %d\x00" % len(data) + data).hexdigest()
+
+
+def _digest_file(path: Path, algorithm: str = "sha256") -> str:
+    import hashlib
+
+    digest = hashlib.sha256() if algorithm == "sha256" else hashlib.sha1()
+    if algorithm != "sha256":
+        digest.update(b"blob %d\x00" % path.stat().st_size)
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
 
 def _index_shards(root: Path) -> list[str]:
     """Какие шарды перечислены в индексе весов."""
@@ -2283,6 +2488,64 @@ def _index_shards(root: Path) -> list[str]:
         return []
     weights = data.get("weight_map") if isinstance(data, dict) else None
     return sorted(set(weights.values())) if isinstance(weights, dict) else []
+
+
+def trusted_hashes(repo: str = EDITOR_REPO, *, refresh: bool = False, max_age_hours: float = 24.0) -> dict[str, dict]:
+    """Контрольные суммы из первоисточника: {name: {"size", "sha256"|"sha1"}}.
+
+    Результат кэшируется на диск на сутки. Нет сети — нет доверенных значений:
+    проверка деградирует до размера и структуры, но не превращается в отказ.
+    """
+    cache = MODEL_CACHE / TRUSTED_CACHE_NAME
+    try:
+        cached = json.loads(cache.read_text(encoding="utf-8"))
+        fetched = float(cached.get("fetched", 0))
+        files = cached.get("files")
+        if (
+            not refresh
+            and isinstance(files, dict)
+            and time.time() - fetched < max_age_hours * 3600
+        ):
+            return {str(name): dict(entry) for name, entry in files.items() if isinstance(entry, dict)}
+    except (OSError, ValueError):
+        pass
+    try:
+        tree = _http_json(TRUSTED_TREE_URL.format(repo=repo))
+    except Exception:  # noqa: BLE001
+        return {}
+    files: dict[str, dict] = {}
+    for entry in tree if isinstance(tree, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("path") or "")
+        size = entry.get("size")
+        if not name or not isinstance(size, int):
+            continue
+        lfs = entry.get("lfs") or {}
+        sha256 = str(lfs.get("oid") or "")
+        if len(sha256) == 64:
+            files[name] = {"size": size, "sha256": sha256}
+            continue
+        sha1 = str(entry.get("oid") or "")
+        if len(sha1) == 40:
+            files[name] = {"size": size, "sha1": sha1}
+    if files:
+        try:
+            cache.write_text(
+                json.dumps({"repo": repo, "fetched": time.time(), "files": files}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+    return files
+
+
+def file_digest(path: Path, trusted: dict | None) -> dict:
+    """Считает тот хеш, который есть в доверенном списке."""
+    entry = trusted or {}
+    if entry.get("sha1"):
+        return {"size": path.stat().st_size, "sha1": _digest_file(path, "sha1")}
+    return {"size": path.stat().st_size, "sha256": _digest_file(path, "sha256")}
 
 
 def read_manifest(root: Path) -> dict[str, int]:
@@ -2296,12 +2559,97 @@ def read_manifest(root: Path) -> dict[str, int]:
     return {str(name): int(size) for name, size in files.items() if isinstance(size, int)}
 
 
-def write_manifest(root: Path, sizes: dict[str, int]) -> None:
-    payload = {"repo": EDITOR_REPO, "files": sizes}
+def manifest_meta(root: Path) -> dict:
+    """Манифест целиком: размеры, хеши и отметка о проверке."""
+    try:
+        data = json.loads((root / MANIFEST_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_manifest(
+    root: Path,
+    sizes: dict[str, int],
+    hashes: dict[str, dict] | None = None,
+    *,
+    verified: bool = False,
+    source: str = "",
+) -> None:
+    payload: dict = {"repo": EDITOR_REPO, "files": sizes}
+    if hashes:
+        payload["hashes"] = hashes
+        payload["verified"] = bool(verified)
+        payload["source"] = source
+        payload["verified_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
     try:
         (root / MANIFEST_NAME).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     except OSError:
         pass
+
+
+def verify_editor_files(
+    root: Path | None = None,
+    *,
+    trusted: dict[str, dict] | None = None,
+    write: bool = True,
+) -> dict:
+    """Сверяет файлы модели с доверенными хешами и запоминает результат.
+
+    Возвращает {"ok": нет расхождений, "verified": сверено с первоисточником,
+    "problems": [...], "checked": сколько файлов, "root": путь}.
+    """
+    root = root or editor_root()
+    if root is None:
+        return {"ok": False, "verified": False, "problems": ["модель не установлена"], "checked": 0, "root": ""}
+    if trusted is None:
+        trusted = trusted_hashes()
+    names = sorted(set(EDITOR_FILES) | set(read_manifest(root)))
+    problems: list[str] = []
+    hashes: dict[str, dict] = {}
+    matched = 0
+    for name in names:
+        path = root / name
+        if not path.is_file():
+            problems.append(f"{name}: файла нет")
+            continue
+        entry = trusted.get(name)
+        if entry and isinstance(entry.get("size"), int) and entry["size"] != path.stat().st_size:
+            problems.append(f"{name}: размер {path.stat().st_size} вместо {entry['size']}")
+            continue
+        digest = file_digest(path, entry)
+        hashes[name] = digest
+        if entry:
+            expected = entry.get("sha256") or entry.get("sha1")
+            actual = digest.get("sha256") or digest.get("sha1")
+            if expected and actual and expected != actual:
+                problems.append(f"{name}: контрольная сумма не совпала")
+                continue
+            matched += 1
+    verified = bool(trusted) and matched == len([name for name in names if name in trusted]) and not problems
+    if write and hashes:
+        sizes = {name: digest["size"] for name, digest in hashes.items() if "size" in digest}
+        write_manifest(root, sizes, hashes, verified=verified, source=TRUSTED_SOURCE if trusted else "")
+    return {
+        "ok": not problems,
+        "verified": verified,
+        "problems": problems,
+        "checked": len(hashes),
+        "root": str(root),
+    }
+
+
+def editor_verification() -> str:
+    """Как проверена модель: sha256, локальные хеши или только размер."""
+    root = editor_root()
+    if root is None:
+        return "missing"
+    meta = manifest_meta(root)
+    if meta.get("verified"):
+        return "trusted"
+    if isinstance(meta.get("hashes"), dict) and meta["hashes"]:
+        return "local"
+    return "size"
 
 
 def editor_root() -> Path | None:
@@ -2309,6 +2657,8 @@ def editor_root() -> Path | None:
 
     Неполный набор моделью не считается: пустые файлы, отсутствующий шард из
     индекса или размер, разошедшийся с манифестом, — это «не скачана».
+    Проверенные хеши не пересчитываются при каждом запуске: они лежат в
+    манифесте, а размеры сверяются здесь же.
     """
     for candidate in (EDITOR_DIR, *EDITOR_ALT_DIRS):
         if (candidate / DOWNLOADING_NAME).exists():
@@ -2594,7 +2944,12 @@ def download_editor(on_progress=None, cancel=None) -> bool:
             sizes[name] = destination.stat().st_size
             if on_progress is not None:
                 on_progress(int(index * 100 / total))
-        write_manifest(EDITOR_DIR, sizes)
+        # Сверка с первоисточником идёт сразу после скачивания: результат
+        # ложится в манифест, поэтому 4 ГБ не пересчитываются при каждом старте.
+        try:
+            verify_editor_files(EDITOR_DIR, write=True)
+        except Exception:  # noqa: BLE001
+            write_manifest(EDITOR_DIR, sizes)
         completed = True
         return editor_available()
     finally:
@@ -3119,6 +3474,14 @@ class App:
         self.capturing_hotkey = False
         self._download_cancel: threading.Event | None = None
         self._pending_scale = False
+        # Вставка в чужое окно: куда, нужно ли и чем закончилась.
+        self._paste_target: winpaste.PasteTarget | None = None
+        self._paste_pending = False
+        self._paste_reason_pending = ""
+        self._pasting = False
+        self._last_paste: winpaste.PasteOutcome | None = None
+        self._prompt_job: str | None = None
+        self._paste_prompt = None
 
         self.root = tk.Tk()
         ui_theme.init(self.root)
@@ -3403,6 +3766,8 @@ class App:
             ]
         if state == "notice":
             return "", []
+        if state == "pasting":
+            return t("footer_pasting"), []
         return t(f"footer_{state}"), []
 
     def _set_footer(self, text: str, actions: list | None = None, tone: str = "text_secondary") -> None:
@@ -3426,7 +3791,7 @@ class App:
         color = ui_theme.state_color(state)
         self.dot.set_color(color)
         self.dot.set_pulse(state == "recording")
-        busy = state in {"recording", "finishing", "correcting", "printing", "editing", "done", "error"}
+        busy = state in {"recording", "finishing", "correcting", "printing", "editing", "done", "error", "pasting"}
         self.state_label.configure(
             text=label,
             fg=ui_theme.color("text") if busy else ui_theme.color("text_secondary"),
@@ -3437,6 +3802,7 @@ class App:
                 "finishing": "working",
                 "correcting": "working",
                 "printing": "working",
+                "pasting": "working",
                 "boot": "working",
                 "error": "error",
             }.get(state, "idle")
@@ -3521,6 +3887,9 @@ class App:
         self._shown = False
 
     def toggle(self) -> None:
+        if self._pasting:
+            # Вставка занимает доли секунды; новая диктовка её не прерывает.
+            return
         if self.state == "editing":
             # Горячая клавиша во время правки ещё и сохраняет правку: иначе она
             # молча потеряется, ведь возврата к предыдущей версии нет.
@@ -3538,6 +3907,9 @@ class App:
         if self.state == "boot" or self.engine.asr is None:
             self.show()
             return
+        # Целевое окно запоминается до того, как мы покажем и сфокусируем своё:
+        # иначе вставка всегда шла бы в собственное окно Dictation.
+        self._remember_paste_target()
         self.focus()
         self._cancel_jobs()
         self._final_note = ""
@@ -3600,6 +3972,10 @@ class App:
                     self._set_state("idle", t("empty"))
                     return
                 self._final_note = self._final_label(event.info or {})
+                decision = self._paste_decision()
+                self._paste_pending = bool(decision and decision.should_paste)
+                # Причина отказа нужна подвалу: окно могли закрыть, пока шла обработка.
+                self._paste_reason_pending = decision.reason if decision and not decision.should_paste else ""
                 self._start_reprint(event.text)
             case "error":
                 self._remember_error(event.text)
@@ -3651,6 +4027,31 @@ class App:
                 self._editor_busy = False
                 self.refresh_settings_window()
                 self.notify(t("editor_download_cancelled"), show_window=False)
+            case "pasted":
+                self._pasting = False
+                self._last_paste = event.info.get("outcome")
+                app_name = getattr(self._last_paste, "target_title", "") or ""
+                self._set_state(
+                    "done",
+                    t("pasted_title"),
+                    footer=t("pasted_footer", app=app_name),
+                    actions=[(t("action_copy"), self._copy_last_text, "ghost")],
+                )
+            case "paste_failed":
+                self._pasting = False
+                outcome = event.info.get("outcome")
+                reason = getattr(outcome, "reason", "failed") or "failed"
+                self._remember_error(f"paste: {reason}")
+                self._copy_result(event.info.get("text", ""), reason)
+            case "editor_verified":
+                result = event.info or {}
+                self.refresh_settings_window()
+                if result.get("ok") and result.get("verified"):
+                    self.notify(t("model_verify_ok"))
+                else:
+                    problems = ", ".join(result.get("problems") or [])[:160] or "?"
+                    self._remember_error(f"verify: {problems}")
+                    self.notify(t("model_verify_failed", problems=problems))
             case "editor_notice":
                 self.notify(event.text)
             case "editor_busy_notice":
@@ -3766,6 +4167,47 @@ class App:
         # Мастер мог включить AI, сменить микрофон и тему: окно это показывает.
         self.apply_settings()
         self._apply_theme()
+
+    def ask_paste_mode(self) -> None:
+        """Один раз спрашивает, вставлять готовый текст или только копировать.
+
+        Нужно для обновления с 0.1.0: новая возможность не должна включаться
+        молча, но и молча оставаться выключенной без объяснения нельзя.
+        """
+        if self.settings.paste_mode_asked:
+            return
+        prompt = getattr(self, "_paste_prompt", None)
+        if prompt is not None:
+            try:
+                prompt.top.deiconify()
+                prompt.top.lift()
+                return
+            except tk.TclError:
+                self._paste_prompt = None
+        from dictation_ui.paste_prompt import PastePrompt
+
+        self._paste_prompt = PastePrompt(self, self._on_paste_mode)
+
+    def _on_paste_mode(self, mode: str | None) -> None:
+        self._paste_prompt = None
+        if mode is None:
+            # Закрыли без ответа: спросим при следующем запуске.
+            return
+        self.settings.paste_mode = mode
+        self.settings.paste_mode_asked = True
+        remember_mode(self.settings)
+        self.refresh_settings_window()
+        self.notify(
+            t("paste_choice_paste") if mode == "paste" else t("paste_choice_copy"),
+            show_window=False,
+        )
+
+    def set_paste_mode(self, mode: str) -> None:
+        """Единственная точка смены режима: настройки, подсказки, мастер."""
+        self.settings.paste_mode = mode if mode in ("paste", "copy") else "copy"
+        self.settings.paste_mode_asked = True
+        remember_mode(self.settings)
+        self.refresh_settings_window()
 
     def _remember_error(self, text: str) -> None:
         if not text:
@@ -4068,14 +4510,87 @@ class App:
     def _finish_reprint(self) -> None:
         self.text.tag_remove("glow", "1.0", "end")
         self._last_text = self._target
-        if not copy_to_clipboard(self._target):
-            self.root.clipboard_clear()
-            self.root.clipboard_append(self._target)
-        # Концовка перепечатки: правка в окне опирается на последнее слово в шапке.
-        self._set_state("done", self._final_note or t("done"))
+        self._deliver(self._target)
         on_done, self._reprint_done = self._reprint_done, None
         if on_done is not None:
             on_done()
+
+    # --- доставка текста: вставка или буфер
+
+    def _remember_paste_target(self) -> None:
+        """Запоминает окно, в котором пользователь начал диктовку."""
+        self._paste_target = None
+        self._paste_pending = False
+        if self.settings.paste_mode != "paste" or self.settings.demo_file is not None:
+            return
+        target = winpaste.capture_target(os.getpid())
+        if target is not None:
+            self._paste_target = target
+
+    def _paste_decision(self):
+        if self.settings.paste_mode != "paste" or self.settings.demo_file is not None:
+            return None
+        return winpaste.decide_paste(
+            mode=self.settings.paste_mode,
+            target=self._paste_target,
+            foreground=winpaste.describe_window(winpaste.foreground_window()),
+            own_pid=os.getpid(),
+            alive=winpaste.is_alive(self._paste_target),
+        )
+
+    def _paste_wanted(self) -> bool:
+        decision = self._paste_decision()
+        return bool(decision and decision.should_paste)
+
+    def _deliver(self, text: str) -> None:
+        """Отдаёт готовый текст в чужое окно или в буфер обмена."""
+        if self._paste_pending:
+            self._paste_pending = False
+            self._paste_reason_pending = ""
+            decision = self._paste_decision()
+            if decision is not None and decision.should_paste and self._paste_target is not None:
+                self._begin_paste(self._paste_target, text)
+                return
+            reason = decision.reason if decision is not None else "mode_copy"
+            self._copy_result(text, reason)
+            return
+        reason, self._paste_reason_pending = self._paste_reason_pending, ""
+        self._copy_result(text, reason)
+
+    def _begin_paste(self, target: winpaste.PasteTarget, text: str) -> None:
+        """Вставка идёт в фоновом потоке: окно не должно замирать."""
+        self._pasting = True
+        app_name = target.display_name()
+        self._set_state(
+            "pasting",
+            t("pasting", app=app_name),
+            footer=t("pasting_hint", app=app_name),
+        )
+
+        def work() -> None:
+            outcome = winpaste.paste_text(target, text)
+            self.events.put(Event("pasted" if outcome.ok else "paste_failed", text, {"outcome": outcome, "text": text}))
+
+        threading.Thread(target=work, name="paste", daemon=True).start()
+
+    def _copy_result(self, text: str, reason: str = "") -> None:
+        self._last_paste = None
+        if not copy_to_clipboard(text):
+            self.root.clipboard_clear()
+            self.root.clipboard_append(text)
+        if reason and reason != "mode_copy":
+            self._set_state(
+                "done",
+                t("paste_copied_title"),
+                footer=t(f"paste_reason_{reason}") if reason in PASTE_REASONS else t("paste_reason_failed"),
+                actions=[
+                    (t("action_copy"), self._copy_last_text, "ghost"),
+                    (t("action_edit"), self.edit_last_text, "ghost"),
+                ],
+            )
+            return
+        # Концовка перепечатки: правка в окне опирается на последнее слово в шапке.
+        self._set_state("done", self._final_note or t("done"))
 
     def _final_label(self, info: dict) -> str:
         """Что написать в шапке по итогу обработки.
@@ -4484,6 +4999,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-llm", action="store_true", help="disable AI editing: natural/polish/developer fall back to SAGE")
     parser.add_argument("--download-editor", action="store_true", help="download the editing model (3.8 GB) and exit")
     parser.add_argument("--editor-status", action="store_true", help="show whether the editing model is installed")
+    parser.add_argument("--verify-editor", action="store_true", help="recompute and verify the editing model checksums")
     parser.add_argument("--profile", choices=PROFILES, help="basic (no AI), extended (with AI) or custom")
     parser.add_argument("--setup", action="store_true", help="open the first run setup wizard")
     args = parser.parse_args(argv)
@@ -4514,9 +5030,16 @@ def main(argv: list[str] | None = None) -> int:
         size = editor_disk_size()
         state = "installed" if editor_available() else "missing"
         print(f"{EDITOR_REPO}: {state}, {size:.2f} GB, dir {EDITOR_DIR}")
+        print(f"verification: {editor_verification()}")
         if editor_available():
             print(f"device: {LlmEditor.choose_device()}")
         return 0
+
+    if args.verify_editor:
+        set_language("en")
+        result = verify_editor_files(write=True)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
 
     if args.download_editor:
         set_language("en")
@@ -4613,6 +5136,15 @@ def main(argv: list[str] | None = None) -> int:
         app.root.after(250, app.open_wizard)
     elif settings.show_window_on_start and hasattr(app, "show"):
         app.root.after(400, app.show)
+    # Обновление с 0.1.0: спросить про вставку один раз, не включая её молча.
+    if (
+        hasattr(app, "ask_paste_mode")
+        and hasattr(app.root, "after")
+        and stored
+        and not wizard_pending
+        and not settings.paste_mode_asked
+    ):
+        app.root.after(700, app.ask_paste_mode)
     try:
         app.root.mainloop()
     finally:

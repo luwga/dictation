@@ -256,10 +256,10 @@ def test_autostart_can_be_disabled(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 # ---------------------------------------------------------------- мастер
 
 
-def test_wizard_has_six_steps() -> None:
+def test_wizard_has_seven_steps() -> None:
     from dictation_ui.wizard import STEPS
 
-    assert STEPS == ("welcome", "hardware", "profile", "microphone", "install", "finish")
+    assert STEPS == ("welcome", "hardware", "profile", "microphone", "pasting", "install", "finish")
 
 
 def test_version_matches_installer() -> None:

@@ -19,7 +19,7 @@ from typing import Callable
 from . import icons, widgets
 from .theme import rounded_points, theme as ui_theme
 
-STEPS = ("welcome", "hardware", "profile", "microphone", "install", "finish")
+STEPS = ("welcome", "hardware", "profile", "microphone", "pasting", "install", "finish")
 
 
 class SetupWizard:
@@ -40,6 +40,7 @@ class SetupWizard:
         self._profile = app.settings.profile if app.settings.profile in d.PROFILES else "basic"
         self._mic_device = app.settings.input_device
         self._mic_result: str | None = None
+        self._paste_mode = app.settings.paste_mode if app.settings.paste_mode_asked else "paste"
         self._downloading = False
         self._last_signature = None
 
@@ -132,6 +133,8 @@ class SetupWizard:
             else:
                 d.apply_profile(settings, self._profile)
             d.remember_mode(settings)
+        if STEPS[self.step] == "pasting":
+            self.app.set_paste_mode(self._paste_mode)
         if STEPS[self.step] == "microphone" and self._mic_device != settings.input_device:
             if self._mic_device is None:
                 settings.input_device = None
@@ -462,7 +465,41 @@ class SetupWizard:
 
         self.top.after(70, poll)
 
-    # --- step 5: components
+    # --- step 5: pasting
+
+    def _step_pasting(self, parent: tk.Frame) -> None:
+        palette = ui_theme.palette
+        self._title(parent, self.t("wizard_pasting_title"), self.t("wizard_pasting_subtitle"))
+        for key, title, description in (
+            ("paste", "wizard_pasting_paste", "wizard_pasting_paste_body"),
+            ("copy", "wizard_pasting_copy", "wizard_pasting_copy_body"),
+        ):
+            body = (
+                self.t("wizard_pasting_paste_body")
+                if key == "paste"
+                else self.t("wizard_pasting_copy_body")
+            )
+            title_text = (
+                self.t("wizard_pasting_paste") if key == "paste" else self.t("wizard_pasting_copy")
+            )
+            card = widgets.RadioCard(
+                parent, title_text, body,
+                badge=self.t("wizard_recommended") if key == "paste" else "",
+                selected=self._paste_mode == key,
+                command=lambda k=key: self._pick_paste_mode(k),
+                bg=palette.window,
+            )
+            card.pack(fill="x", pady=(ui_theme.px(12) if key == "paste" else 0, ui_theme.px(8)))
+        widgets.label(
+            parent, self.t("wizard_pasting_note"), font="caption", color="text_secondary",
+            bg=palette.window, wrap=True,
+        ).pack(anchor="w", fill="x", pady=(ui_theme.px(12), 0))
+
+    def _pick_paste_mode(self, key: str) -> None:
+        self._paste_mode = key
+        self.render()
+
+    # --- step 6: components
 
     def _step_install(self, parent: tk.Frame) -> None:
         import dictation as d

@@ -114,6 +114,7 @@ STATE_ROLE = {
     "printing": "success",
     "done": "success",
     "editing": "accent",
+    "pasting": "accent",
     "error": "danger",
     "warning": "warning",
 }

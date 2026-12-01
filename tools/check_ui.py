@@ -145,6 +145,48 @@ def main() -> int:
     check("правка перепечатана", app.text.get("1.0", "end-1c").strip() == "Привет, мир.",
           app.text.get("1.0", "end-1c").strip())
 
+    # --- вставка: настройка, страница и разовый вопрос
+    app.settings.paste_mode_asked = False
+    app.ask_paste_mode()
+    pump(app.root, 0.5)
+    prompt = app._paste_prompt
+    check("вопрос о вставке открылся", prompt is not None and prompt.top.winfo_exists())
+    if prompt is not None:
+        prompt._choose("paste")
+        pump(app.root, 0.3)
+    check("выбор вставки сохранён", app.settings.paste_mode == "paste", app.settings.paste_mode)
+    check("вопрос больше не повторится", app.settings.paste_mode_asked is True)
+
+    app.open_settings_window("pasting")
+    pump(app.root, 0.5)
+    window = app._settings_window
+    check("страница вставки открылась", window is not None and window.page == "pasting")
+    if window is not None:
+        segmented = getattr(window, "_seg_paste", None)
+        check("на странице вставки есть переключатель", segmented is not None)
+        if segmented is not None:
+            check("переключатель показывает текущий режим", segmented.value() == "paste", segmented.value())
+        window._pick_paste_mode("copy")
+        pump(app.root, 0.4)
+        check("режим копирования применяется", app.settings.paste_mode == "copy", app.settings.paste_mode)
+        window._pick_paste_mode("paste")
+        pump(app.root, 0.4)
+
+    # доставка текста: в режиме копирования цель не запоминается
+    import winpaste
+
+    clipboard_saved = winpaste.snapshot_clipboard()
+    app.settings.paste_mode = "copy"
+    app._remember_paste_target()
+    check("в режиме копирования цель не запоминается", app._paste_target is None)
+    app.settings.paste_mode = "paste"
+    app._copy_result("проверка", "switched")
+    pump(app.root, 0.3)
+    check("безопасная причина объяснена в подвале",
+          "переключились" in app.footer_text.cget("text"), app.footer_text.cget("text"))
+    check("после отказа текст в буфере", winpaste.clipboard_text() == "проверка", winpaste.clipboard_text())
+    winpaste.restore_clipboard(clipboard_saved)
+
     # --- меню трея
     app.settings.mode = "polish"
     menu = d.mode_menu(app)
@@ -166,7 +208,7 @@ def main() -> int:
         check("страница «Основные» выбрана", window.page == "general", window.page)
         check("заголовок страницы виден", window.page_title.cget("text") == d.t("nav_general"),
               window.page_title.cget("text"))
-        check("рельс содержит семь разделов", len(window.nav) == 7, str(list(window.nav)))
+        check("рельс содержит восемь разделов", len(window.nav) == 8, str(list(window.nav)))
         check("есть прокручиваемая область", window.scroll is not None and window.body.winfo_exists())
 
         # тема переключается на лету
@@ -228,14 +270,14 @@ def main() -> int:
 
             # остальные страницы просто обязаны строиться
             built = []
-            for page in ("general", "microphone", "ai", "modes", "hotkeys", "appearance", "advanced"):
+            for page in ("general", "microphone", "pasting", "ai", "modes", "hotkeys", "appearance", "advanced"):
                 window = app._settings_window
                 if window is None:
                     break
                 window.show_page(page)
                 pump(app.root, 0.15)
                 built.append(page)
-            check("все страницы настроек строятся", len(built) == 7, str(built))
+            check("все страницы настроек строятся", len(built) == 8, str(built))
 
             window = app._settings_window
             if window is not None:
@@ -249,7 +291,7 @@ def main() -> int:
     wizard = app._wizard
     check("мастер открылся", wizard is not None and wizard.top.winfo_exists())
     if wizard is not None:
-        check("в мастере шесть шагов", len(wizard.step_items) == 6, str(len(wizard.step_items)))
+        check("в мастере семь шагов", len(wizard.step_items) == 7, str(len(wizard.step_items)))
         check("мастер начинается с приветствия", wizard.step == 0, str(wizard.step))
         wizard.next()
         pump(app.root, 0.5)

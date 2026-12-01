@@ -68,6 +68,7 @@ def make_app(theme: str, lang: str) -> d.App:
     settings.theme = theme
     settings.lang = lang
     settings.ui_lang = lang
+    settings.paste_mode = "paste"
     app = d.App(settings)
     pump(app.root, 0.8)
     return app
@@ -134,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         app.open_wizard()
         pump(app.root, 1.0)
         wizard = app._wizard
-        wizard.go(dict(zip(("welcome", "hardware", "profile", "microphone", "install", "finish"), range(6)))[args.step])
+        wizard.go(dict(zip(("welcome", "hardware", "profile", "microphone", "pasting", "install", "finish"), range(7)))[args.step])
         pump(app.root, 1.2)
         grab(wizard.top, out)
 

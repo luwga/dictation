@@ -14,6 +14,11 @@ it anywhere.
 
 No cloud, no accounts, no internet after the first model download.
 
+The finished text can appear **right where you were typing**: Telegram, a
+browser, Word, Notepad. Dictation remembers the window you started in, gives
+focus back to it, pastes with Ctrl+V and restores your clipboard. Or it only
+copies, if you prefer: the choice is yours, and the setup wizard asks once.
+
 ## Languages
 
 | `--lang` | Speech recognition | Correction | Term dictionary |
@@ -86,6 +91,46 @@ so no console window appears.
 Test without a microphone: `--demo samples\example.wav` replays a file through
 the same pipeline, including the animation and the clipboard copy.
 
+## Automatic paste
+
+![Pasting settings](docs/settings-paste.png)
+
+This is the scenario the app is built around: open Telegram, Word, a browser or
+Notepad, put the cursor in the input field, press `Ctrl+Alt+D`, dictate, press
+the shortcut again. The text is recognised, processed and inserted into that
+same field. The Dictation window stays visible for the result but does not take
+focus away from your application.
+
+How it stays safe:
+
+- **The target is remembered when the shortcut is pressed**, before the
+  Dictation window appears. The app never pastes into its own window.
+- **Focus is checked again before pasting.** If you deliberately switched to
+  another application while it was processing, the paste is cancelled and the
+  text is copied instead. If the original window was closed, the same happens,
+  with a plain explanation in the footer.
+- **Your clipboard is saved and restored.** The text is put on the clipboard
+  for the keystroke and the previous contents are put back right after. Every
+  format that lives in movable global memory survives, including Unicode text,
+  HTML, RTF, PNG and file lists. Bitmaps and metafiles owned by GDI cannot be
+  copied out of another process; that limit is reported rather than hidden.
+- **Elevation is respected.** Windows blocks simulated input into an
+  administrator process from a normal one, so the app copies instead and says
+  why.
+- **Nothing happens silently.** The footer says either "Pasted into
+  <application>", "Text is in the clipboard" with the reason, or what went
+  wrong. The copy button stays available in every state.
+
+Choose the behaviour in **Settings → Pasting** or during setup. The page also
+has a **Check pasting** button: it opens a test field and pastes into it with
+the real clipboard and real keystrokes, so a broken mechanism is visible before
+the first dictation.
+
+Limits worth knowing: clipboard managers will record the temporary text; a
+pasting into an elevated window is refused by Windows; a combination of
+keystrokes is what every application sees, so an application that filters
+`Ctrl+V` (some terminals) needs "only copy" mode.
+
 ## Processing modes
 
 Every dictation goes through one of five modes. The default is **Clean** — the
@@ -120,7 +165,7 @@ with the numbers shown. Change it any time in **Settings → AI and processing**
 ## First run
 
 On a fresh install the app opens a setup wizard instead of the settings panel.
-It checks the machine (GPU, free VRAM, RAM, disk, CUDA, microphones), recommends
+It checks the machine (GPU, free VRAM, RAM, disk, CUDA, microphones), asks where the finished text should go, recommends
 a configuration, lets you test the microphone, and only then offers the optional
 editing model. Nothing is downloaded without your click, and every step except
 the configuration choice can be skipped.
@@ -143,6 +188,7 @@ Tray → **Settings…** opens one window with a section per concern:
 | Microphone | recording device, a 1.5 second recording test with a level meter, what happens when no microphone is present |
 | AI and models | AI editing on/off, Qwen status and size, download / load / unload / cancel, configuration (basic, extended, custom), unload after idle |
 | Modes | which modes appear, the personal dictionary switch, the SAGE corrector switch, what each mode does |
+| Pasting | paste into the active window or only copy, how the target and clipboard are handled, a paste check |
 | Shortcuts | the global key combination, conflict checks, reset to default |
 | Appearance | light / dark / follow Windows, interface scale, animations |
 | Advanced | diagnostics report (save or copy), log folder, version and links, reset, delete the model |
@@ -191,7 +237,7 @@ downloaded automatically and nothing large happens without your click**:
 
 or **Settings → Qwen3-1.7B model → Download**. The download resumes after a
 dropped connection (64 MB chunks) and is verified by size and by a manifest:
-a half-downloaded file is never treated as a working model.
+a half-downloaded file is never treated as a working model. After the download the files are checked against the upstream checksums (SHA256 for the weights, git SHA1 for the small files) and the result is stored, so 3.8 GB are not re-hashed on every start; Settings shows whether the model is verified.
 
 Until the weights are there, these three modes are hidden and the app says the
 model is not downloaded. If you pick one anyway, the header tells you what is
@@ -373,8 +419,8 @@ marketing page.
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests -q      # 165 tests
-.\.venv\Scripts\python.exe -m tools.check_ui       # 49 UI checks
+.\.venv\Scripts\python.exe -m pytest tests -q      # 197 tests
+.\.venv\Scripts\python.exe -m tools.check_ui       # 67 UI checks
 .\.venv\Scripts\python.exe -m tools.check_strings  # ru/en key parity
 ```
 
@@ -384,11 +430,11 @@ dictionary, text cleanup and splitting, microphone selection, mode routing, the
 "AI is optional" rules, CUDA-out-of-memory handling, idle unloading, the demo
 path (it can never silently record the microphone), the integrity checks for
 downloaded weights, the settings file (including one written by 0.1.0), the
-shortcut parser and conflict rules, and the WCAG AA contrast of both themes.
+shortcut parser and conflict rules, the WCAG AA contrast of both themes, the clipboard snapshot and the paste safety rules.
 
 `tools.check_ui` opens real windows: the dictation window in six states, all
 seven settings sections, the theme switch, the shortcut capture, and the six
-wizard steps. It reports 49 checks and does not touch video memory.
+wizard steps. It reports 67 checks and does not touch video memory.\n\nThree more checks need a desktop, not models:\n\n`powershell\n.\\.venv\\Scripts\\python.exe -m tools.check_paste      # Notepad, real paste, 15 checks\n.\\.venv\\Scripts\\python.exe -m tools.check_app_paste  # whole delivery path, 11 checks\n.\\.venv\\Scripts\\python.exe -m tools.check_upgrade    # 0.1.0 settings and installer file set\n`
 
 ## License
 

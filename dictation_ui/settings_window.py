@@ -12,6 +12,7 @@ into the app for anything that has to repaint or reload immediately.
 from __future__ import annotations
 
 import threading
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from typing import Callable
@@ -20,7 +21,7 @@ from . import icons, widgets
 from .theme import rounded_points, theme as ui_theme
 
 NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("nav_group_app", ("general", "microphone", "hotkeys", "appearance")),
+    ("nav_group_app", ("general", "microphone", "pasting", "hotkeys", "appearance")),
     ("nav_group_processing", ("ai", "modes")),
     ("nav_group_system", ("advanced",)),
 )
@@ -28,6 +29,7 @@ NAV_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 NAV_ITEMS: dict[str, tuple[str, str]] = {
     "general": ("monitor", "nav_general"),
     "microphone": ("mic", "nav_microphone"),
+    "pasting": ("speech", "nav_pasting"),
     "hotkeys": ("keyboard", "nav_hotkeys"),
     "appearance": ("palette", "nav_appearance"),
     "ai": ("cpu", "nav_ai"),
@@ -600,6 +602,111 @@ class SettingsWindow:
         )
 
         self._refreshers.append(self._refresh_ai)
+    def _page_pasting(self, parent: tk.Misc) -> None:
+        settings = self.app.settings
+
+        card = self._card(parent, self.t("settings_paste_title"), self.t("settings_paste_hint"))
+        self._seg_paste = widgets.Segmented(
+            card,
+            [
+                ("paste", self.t("settings_paste_paste")),
+                ("copy", self.t("settings_paste_copy")),
+            ],
+            settings.paste_mode,
+            self._pick_paste_mode,
+            bg=card.surface(),
+        )
+        card.add(self._seg_paste)
+        state = self.t("settings_paste_state_on") if settings.paste_mode == "paste" else self.t("settings_paste_state_off")
+        self._note(card, state, "text_secondary")
+
+        card = self._card(parent, self.t("settings_paste_how"), self.t("settings_paste_how_hint"))
+        self._note(card, self.t("settings_paste_how_target"), "text_secondary")
+        self._note(card, self.t("settings_paste_how_focus"), "text_secondary")
+        self._note(card, self.t("settings_paste_how_clipboard"), "text_secondary")
+
+        card = self._card(parent, self.t("settings_paste_test"), self.t("settings_paste_test_hint"))
+        self._row(card, [(self.t("settings_paste_test_button"), self._start_paste_test, "secondary")])
+        self._note(card, self.t("settings_paste_test_note"), "text_tertiary")
+
+    def _pick_paste_mode(self, value: str) -> None:
+        self.app.set_paste_mode(value)
+        self._restyle_all()
+
+    def _start_paste_test(self) -> None:
+        """Проверка вставки в собственном тестовом окне.
+
+        Настоящий SendInput и настоящий буфер: если механизм сломан, это видно
+        сразу, не дожидаясь первой диктовки в чужом приложении.
+        """
+        import winpaste
+
+        palette = ui_theme.palette
+        dialog = tk.Toplevel(self.top)
+        dialog.title(self.t("settings_paste_test_title"))
+        dialog.geometry(f"{ui_theme.px(560)}x{ui_theme.px(300)}")
+        dialog.configure(bg=palette.window)
+        holder = tk.Frame(dialog, bg=palette.window)
+        holder.pack(fill="both", expand=True, padx=ui_theme.px(20), pady=ui_theme.px(18))
+        widgets.label(
+            holder, self.t("settings_paste_test_message"), font="body", color="text_secondary",
+            bg=palette.window, wrap=True,
+        ).pack(anchor="w", fill="x")
+        field = tk.Text(
+            holder, height=4, font=ui_theme.font("body"), bg=palette.field, fg=palette.text,
+            bd=0, highlightthickness=1, highlightbackground=palette.border_strong,
+            padx=ui_theme.px(8), pady=ui_theme.px(6), wrap="word",
+        )
+        field.pack(fill="both", expand=True, pady=(ui_theme.px(10), ui_theme.px(8)))
+        result = widgets.label(holder, "", font="caption", bg=palette.window, wrap=True)
+        result.pack(anchor="w", fill="x")
+        buttons = tk.Frame(holder, bg=palette.window)
+        buttons.pack(fill="x", pady=(ui_theme.px(8), 0))
+        widgets.Button(buttons, self.t("settings_close"), dialog.destroy, kind="secondary", bg=palette.window).pack(
+            side="right"
+        )
+        field.focus_set()
+
+        payload = self.t("settings_paste_test_payload")
+
+        def worker() -> None:
+            snapshot = winpaste.snapshot_clipboard()
+            restored = False
+            try:
+                winpaste.set_clipboard_text(payload)
+                time.sleep(0.05)
+                winpaste.send_ctrl_v()
+                time.sleep(0.25)
+            finally:
+                restored = winpaste.restore_clipboard(snapshot)
+            self._paste_test_result = (payload, restored)
+
+        def start() -> None:
+            field.delete("1.0", "end")
+            field.focus_set()
+            result.configure(text=self.t("settings_paste_test_wait"), fg=ui_theme.color("text_secondary"))
+            thread = threading.Thread(target=worker, name="paste-test", daemon=True)
+            thread.start()
+            self.top.after(120, lambda: check(thread, payload, field, result))
+
+        def check(thread, payload_text, field_widget, result_widget) -> None:
+            if not field_widget.winfo_exists():
+                return
+            if thread.is_alive():
+                self.top.after(120, lambda: check(thread, payload_text, field_widget, result_widget))
+                return
+            got = field_widget.get("1.0", "end-1c").strip()
+            restored = getattr(self, "_paste_test_result", (payload_text, False))[1]
+            if got == payload_text.strip():
+                message = self.t("settings_paste_test_ok")
+                if not restored:
+                    message += " " + self.t("settings_paste_test_restore_failed")
+                result_widget.configure(text=message, fg=ui_theme.color("success" if restored else "warning"))
+            else:
+                result_widget.configure(text=self.t("settings_paste_test_failed"), fg=ui_theme.color("danger"))
+
+        self.top.after(700, start)
+
     def _page_modes(self, parent: tk.Misc) -> None:
         d = self.d
         settings = self.app.settings
@@ -795,6 +902,11 @@ class SettingsWindow:
             detail.append(self.t("settings_model_missing_hint"))
         if not settings.llm_enabled:
             detail.append(self.t("settings_model_disabled_hint"))
+        if d.editor_available():
+            detail.append({
+                "trusted": self.t("settings_model_verified_sha"),
+                "local": self.t("settings_model_verified_local"),
+            }.get(d.editor_verification(), self.t("settings_model_verified_size")))
         self.ai_detail.configure(text=" ".join(detail))
 
         for child in list(self.ai_actions.winfo_children()):
@@ -828,6 +940,13 @@ class SettingsWindow:
                     widgets.Button(
                         self.ai_actions, self.t("settings_unload"), self._unload_editor,
                         kind="secondary", bg=surface,
+                    )
+                )
+            if d.editor_available() and d.editor_verification() != "trusted":
+                buttons.append(
+                    widgets.Button(
+                        self.ai_actions, self.t("settings_model_verify_action"), self._verify_model,
+                        kind="ghost", bg=surface,
                     )
                 )
         for button in buttons:
@@ -1006,6 +1125,19 @@ class SettingsWindow:
     def _unload_editor(self) -> None:
         self.app.unload_editor_action()
         self.refresh()
+
+    def _verify_model(self) -> None:
+        """Пересчёт контрольных сумм: долго, поэтому в фоне."""
+        self.ai_detail.configure(text=self.t("settings_model_verifying"))
+
+        def work() -> None:
+            try:
+                result = self.d.verify_editor_files(write=True)
+            except Exception as exc:  # noqa: BLE001
+                result = {"ok": False, "verified": False, "problems": [str(exc)]}
+            self.app.events.put(self.d.Event("editor_verified", "", result))
+
+        threading.Thread(target=work, name="model-verify", daemon=True).start()
 
     # --- modes actions
 

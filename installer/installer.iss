@@ -28,6 +28,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 Source: "..\dictation.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\winpaste.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dictation_ui\*.py"; DestDir: "{app}\dictation_ui"; Flags: ignoreversion recursesubdirs
 Source: "..\terms.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion

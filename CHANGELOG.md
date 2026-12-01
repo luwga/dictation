@@ -32,6 +32,29 @@ the 0.2.0 stabilization work; everything below is product work on top of it.
   without a restart.
 - `--setup` to open the wizard from the command line.
 
+### Added: automatic paste
+
+- The finished text is pasted into the window where dictation started, in any
+  application. The target is captured on the shortcut, checked again before
+  pasting, and never the Dictation window itself.
+- The clipboard is snapshotted before the paste and restored after it, including
+  Unicode text, HTML, RTF, PNG and file lists. GDI bitmaps and metafiles cannot
+  be restored and are reported as such.
+- If the user switched applications, the window was closed, or Windows refuses
+  focus or input (elevated target), nothing is pasted: the text is copied and
+  the footer says why.
+- Settings section Pasting with paste / copy modes and a real self-check.
+- The setup wizard asks where the text should go. An upgrade from 0.1.0 asks
+  once and never enables pasting by itself.
+
+### Added: model checksums
+
+- Model files are verified against the upstream checksums (SHA256 for large
+  files, git blob SHA1 for small ones) and the result is stored in the
+  manifest, so 4 GB are not re-hashed on every start.
+- --verify-editor recomputes and re-checks; settings show the verification
+  state and offer a check button.
+
 ### Changed
 
 - The floating window now shows what it is doing in words, not only a coloured
@@ -59,6 +82,9 @@ the 0.2.0 stabilization work; everything below is product work on top of it.
   checked by file size, index and manifest structure. Downloading 3.8 GB again
   on every launch to hash it would cost minutes.
 - Model download speed depends on the ModelScope mirror.
+- A clipboard paste cannot restore GDI bitmaps and metafiles; the app reports that instead of pretending.
+- Pasting into an elevated application is refused by Windows UIPI; the app falls back to the clipboard.
+- The installer was compiled and its file list verified, but a full clean install and uninstall were not executed in this environment.
 - No automatic update check; the app shows the version and links to releases.
 
 ## 0.1.0
