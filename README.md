@@ -1,300 +1,154 @@
-# Диктовка
+# Dictation
+
+**English** | [Русский](README.ru.md)
 
 | Русский | English |
 |---|---|
 | ![Русский](docs/demo.gif) | ![English](docs/demo_en.gif) |
 
-Тихие записи без голоса: окно появляется по Ctrl+Alt+D, текст печатается,
-после остановки по фразе проходит подсветка, финальный текст перепечатывается
-и уходит в буфер обмена.
+Local-first dictation that lives in the system tray. Press `Ctrl+Alt+D`, speak,
+and the text types itself into a small floating window. Press the hotkey again:
+the recording stops, SAGE fixes spelling and punctuation, the window retypes the
+final text with a highlight pass, and the result lands in your clipboard. Paste
+it anywhere.
 
-Приложение живёт в трее. Нажимаете Ctrl+Alt+D, снизу по центру появляется
-тёмное полупрозрачное окно, вы говорите, текст печатается на глазах. Нажали
-ещё раз: запись остановилась, SAGE выправил знаки и регистр, окно с подсветкой
-перепечатало финальный вариант и само положило его в буфер обмена. Осталось
-вставить куда нужно.
+No cloud, no accounts, no internet after the first model download.
 
-Всё в одном файле: [dictation.py](dictation.py). Микрофон, распознавание,
-коррекция, окно, трей и горячая клавиша. `setup_env.ps1`, `requirements.txt` и
-`third_party/` нужны только для установки.
+## Languages
 
-```
-Ctrl+Alt+D   показать окно и начать слушать
-Ctrl+Alt+D   остановить, выправить, перепечатать, скопировать
-Esc          скрыть окно (во время записи: остановить и оставить как есть)
-Перетаскивание  за шапку окна или за поля вокруг текста
-```
-
-## Языки и модели
-
-| Язык | Распознавание | Коррекция | Словарь терминов |
+| `--lang` | Speech recognition | Correction | Term dictionary |
 |---|---|---|---|
-| `--lang ru` (по умолчанию) | [GigaAM-v4](https://huggingface.co/ai-sage/GigaAM-v4) rnnt, 238M | [SAGE FRED-T5 95M](https://huggingface.co/ai-forever/sage-fredt5-distilled-95m) | русский |
-| `--lang en` | GigaAM-v4 rnnt (она обучена на паре ru-en) | выключена | не нужен |
-| `--lang multi` | Whisper large-v3-turbo, 809M | выключена | не нужен |
+| `ru` (default) | GigaAM-v4 rnnt, 238M | SAGE FRED-T5 95M | Russian |
+| `en` | GigaAM-v4 rnnt (trained on ru+en) | off | not needed |
+| `multi` | Whisper large-v3-turbo, 809M | off | not needed |
 
-GigaAM выбрана для русского, потому что она лучшая в своём размере на русском
-(WER 5.99 на карточке модели против 16.01 у Whisper large-v3). Заодно она
-хорошо говорит по-английски: на синтезированной фразе про GitHub и Docker
-она выдала текст точнее и втрое быстрее Whisper, поэтому английский идёт
-через неё же.
+The interface follows the dictation language: `--lang en` gives English labels,
+`--lang multi` also uses English.
 
-Whisper нужен для остальных языков: 99 языков, 809M параметров, 1.5 ГБ, через
-CTranslate2 работает на видеокарте. Он не потоковый, поэтому речь режется по
-паузам: фраза уходит на распознавание, когда человек замолкает, и текст
-появляется кусками раз в несколько секунд, а не по буквам.
+GigaAM was picked for Russian because it is the strongest model at its size on
+Russian: WER 5.99 on the model card against 16.01 for Whisper large-v3. It also
+handles English well, so English goes through it as well: on a synthesized
+sentence about GitHub and Docker it was more accurate and about three times
+faster than Whisper.
 
-SAGE обучена только на русском, поэтому для не-русских языков она
-выключается: у Whisper и у e2e-головы GigaAM пунктуация и регистр уже есть
-на выходе.
+Whisper covers every other language: 99 languages, 809M parameters, 1.5 GB, runs
+on the GPU through CTranslate2. Whisper is not a streaming model, so speech is
+cut at pauses and text appears in chunks, not letter by letter.
 
-![Английский режим](docs/en.png)
+## Install
 
-## Как идёт текст
-
-Во время речи окно печатает потоковый результат посимвольно, с ускорением,
-если распознавание убежало вперёд. Последняя фраза показывается приглушённым
-цветом: она ещё может измениться.
-
-После остановки:
-
-1. всплывает «сияние»: тёплая полоса проходит по набранному тексту, пока
-   считается коррекция;
-2. окно очищается и заново печатает финальный текст, каждое новое слово
-   на мгновение подсвечивается зелёным;
-3. готовая строка уходит в буфер обмена, в шапке загорается зелёная точка
-   и надпись «Готово, текст в буфере».
-
-Пока идёт правка или перепечатка, приложение не блокируется: новое нажатие
-горячей клавиши отменяет анимацию и начинает новую диктовку.
-
-## Требования
-
-- Windows 10/11, Python 3.13 (скрипт поставит сам через `uv`).
-- NVIDIA RTX 50xx или новее: нужен PyTorch с CUDA 12.8+, иначе `torch.cuda.is_available()` вернёт `False`.
-- Свободной видеопамяти около 4 ГБ: модели занимают меньше 1 ГБ, остальное ядру и контексту.
-- `ffmpeg` нужен только для чтения mp3/m4a, приложение его не использует.
-
-## Установка
+Requirements: Windows 10/11, Python 3.13 (the script installs it via `uv`),
+an NVIDIA GPU with CUDA 12.8+ (RTX 50xx and newer), about 4 GB of free VRAM.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup_env.ps1
 ```
 
-Скрипт создаёт `.venv`, ставит `torch`/`torchaudio` из индекса `cu128`,
-зависимости (включая `pystray`, `pynput`, `pillow` для трея и клавиши),
-пакет `gigaam`, затем скачивает веса и прогревает модели. Флаг `-SkipModels`
-пропускает скачивание.
+The script creates `.venv`, installs PyTorch for CUDA 12.8, the dependencies and
+the `gigaam` package, then downloads the weights (around 850 MB) and warms the
+models up. `-SkipModels` skips the download.
 
-## Запуск
-
-```powershell
-.\.venv\Scripts\python.exe dictation.py
-```
-
-Язык выбирается флагом:
+## Usage
 
 ```powershell
-.\.venv\Scripts\python.exe dictation.py --lang en      # английский
-.\.venv\Scripts\python.exe dictation.py --lang multi   # остальные языки, Whisper
+.\.venv\Scripts\python.exe dictation.py                # Russian
+.\.venv\Scripts\python.exe dictation.py --lang en      # English
+.\.venv\Scripts\python.exe dictation.py --lang multi   # other languages, Whisper
 ```
 
-Окно не появится: приложение уйдёт в трей и будет ждать Ctrl+Alt+D.
+The window does not appear: the app goes to the tray and waits for `Ctrl+Alt+D`.
 
-Автозапуск при входе в Windows:
+| Key | Action |
+|---|---|
+| `Ctrl+Alt+D` | show the window and start listening |
+| `Ctrl+Alt+D` | stop, correct, retype, copy |
+| `Esc` | hide the window (while recording: stop and keep the text) |
+| drag | move the window by its header or the padding around the text |
 
-```powershell
-$lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Диктовка.lnk"
-$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-$s.TargetPath = "D:\Speech reconising\.venv\Scripts\pythonw.exe"
-$s.Arguments = "`"D:\Speech reconising\dictation.py`""
-$s.WorkingDirectory = "D:\Speech reconising"
-$s.Save()
-```
+Autostart at login: create a shortcut to `pythonw.exe dictation.py` in
+`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`. Use `pythonw.exe`
+so no console window appears.
 
-`pythonw.exe` не показывает консоль, поэтому в автозапуске лучше он.
+Test without a microphone: `--demo samples\example.wav` replays a file through
+the same pipeline, including the animation and the clipboard copy.
 
-Проверка без микрофона: `dictation.py --demo samples\example.wav` проигрывает
-файл через тот же пайплайн, включая анимацию и копирование.
+## How the text appears
 
-Разбор ошибок: `dictation.py --save-sessions` сохраняет каждую диктовку в
-`.sessions/<дата>/`: `audio.wav` (16 кГц), `raw.txt` (что выдало распознавание)
-и `final.txt` (что вышло после правки). По этим файлам видно, где ошибся ASR,
-а где корректор, и на сохранённом аудио можно перепроверить другие режимы.
+While you speak, the window types the streaming result, speeding up when
+recognition runs ahead. The last phrase is shown dimmed: it may still change.
 
-## Корректор и IT-термины
+After you stop:
 
-Корректор переключается флагом `--corrector` или полем `corrector_kind` в
-`Settings`:
+1. a warm band sweeps over the typed text while the correction runs;
+2. the window clears and retypes the final text, each new word flashing green;
+3. the result goes to the clipboard and the header turns green with
+   "Done, text is in the clipboard".
 
-| Ключ | Модель | Размер | Итог проверки |
-|---|---|---|---|
-| `sage95` (по умолчанию) | `ai-forever/sage-fredt5-distilled-95m` | 95M, 0.36 ГБ | лучший баланс: расставляет знаки, ~250 мс на фразу |
-| `sagelarge` | `ai-forever/sage-fredt5-large` | 820M, 3.1 ГБ | хуже: знаки не ставит и портит редкие слова («реактор», «вебмастер», «постреев») |
-| `qwen` | `Qwen/Qwen3-0.6B` | 752M, 1.4 ГБ | термины пишет латиницей, но выдумывает слова («Петя» в середине фразы) и втрое медленнее |
+Starting a new dictation during the animation cancels it instantly.
 
-Замер на восьми фразах с терминами (`python dictation.py --compare samples\it_terms.txt`):
+## Term dictionary
 
-```
-sage95  итого 4.7 с: Короче, я запустил в "Гитхаб", но Си Ай упал на тестах...
-sagelarge итого 5.9 с: короче я запустил в гитхаб но сам файл упал на тестах...
-qwen    итого 14.5 с: Петя, падает тест на Дженкинсе, не могу понять...
-```
-
-Поэтому по умолчанию остаётся `sage95`, а латиницу восстанавливает словарь
-[terms.json](terms.json). Он применяется после корректора: слово «докер»,
-«докера», «про докер» превращается в `Docker`, «гитхаб» в `GitHub`,
-«пиар» в `pull request`, окончание при этом отбрасывается. SAGE иногда
-ставит кавычки вокруг непонятного слова, они снимаются.
-
-Словарь правится руками: слева каноническое написание, справа варианты,
-как это слышит распознавание. Добавить свой термин:
+Speech recognition hears `GitHub` as `гитхаб`, so a dictionary restores Latin
+spelling. There are two files: [terms.json](terms.json) shipped with the app and
+a personal `%APPDATA%\Dictation\terms.json` that overrides it and survives
+updates. The tray menu has a "Terms dictionary" item that opens the personal one.
 
 ```json
 "Kubernetes": ["кубернетес", "кубернетис", "кубер"]
 ```
 
-Термины короче трёх букв игнорируются, чтобы не портить обычные слова.
+Stems shorter than three letters are ignored. The file is re-read on the fly,
+no restart needed. For `--lang en` and `--lang multi` the dictionary is skipped.
 
-Словарей два: поставляемый [terms.json](terms.json) рядом с приложением и
-личный `%APPDATA%\Dictation\terms.json`. Личный читается последним и
-перекрывает поставляемый, поэтому обновление приложения не затирает ваши
-термины. Открыть личный словарь можно из трея: пункт «Словарь терминов».
-Файл перечитывается на лету, перезапускать приложение не нужно.
+## Benchmarks
 
-Термины, которые распознавание услышало правильно и латиницей (`Docker`,
-`API`), словарь не трогает: они и так проходят через SAGE.
+Measured on the same machine: RTX 5060 Ti 16 GB, Ryzen 5 7500F,
+`torch 2.11.0+cu128`, with background apps running.
 
-Словарь применяется дважды: до корректора (чтобы SAGE не превращал `cu128`
-в «СиУ 128») и после него (чтобы вернуть латиницу). На реальной диктовке это
-исправило `Python Script` → `Python-скрипт`, `CUNA` → `CUDA`,
-`Paytorch` → `PyTorch`, `ЦПУ` → `CPU`, `торч` → `torch`,
-`СиУ 128` → `cu128`.
-
-## Настройки
-
-Всё правится в начале [dictation.py](dictation.py):
-
-| Константа | Смысл |
+| What | Value |
 |---|---|
-| `HOTKEY_VK`, `HOTKEY_LABEL` | код клавиши и её подпись в шапке. `0x44` это D; код не зависит от раскладки |
-| `WINDOW_WIDTH`, `WINDOW_MAX_LINES` | ширина окна и предел роста по высоте |
-| `BOTTOM_MARGIN` | отступ от низа экрана при первом показе |
-| цвета `PANEL`, `ACCENT`, `GLOW_BG` | палитра окна |
+| Russian, clean reading | WER 3.23% (official GigaAM sample, 71 s, 124 words) |
+| Russian, live speech | WER 12.59% raw, 8.15% after correction (111 s, 135 words) |
+| ASR speed | 71 s of audio in 10.4 s (RTF 0.146) |
+| First text on screen | after 0.8 s of speech |
+| Corrector | 220–300 ms per phrase |
+| Models in VRAM | under 1 GB for Russian, plus 1.5 GB when Whisper is used |
 
-Класс `Settings` ниже задаёт параметры пайплайна: `future_context_ms`
-(640 по умолчанию, 160/320 — если нужен минимальный отклик), `packet_ms`,
-`corrector_kind`, `corrector_enabled`, `corrector_max_chars`, `input_device`.
-Словарь терминов лежит рядом, в [terms.json](terms.json).
+Streaming context was chosen by measurement, not by feel: 640 ms gives WER
+3.23% against 4.03% at 160 ms and halved the GPU load. Full-context decoding
+gave the same 3.23%, so a second pass is not worth it.
 
-## Замеры на этом железе
+On live speech the same modes scored: 160 ms 14.07%, 640 ms 12.59%, VAD
+longform 13.33%, CTC 14.07%, GigaAM-v3-e2e 17.04%.
 
-RTX 5060 Ti 16 ГБ, Ryzen 5 7500F, `torch 2.11.0+cu128`, при работающих в фоне
-приложениях.
+## Limitations
 
-| Что | Значение |
-|---|---|
-| Точность ASR (эталон, 124 слова) | WER 3.23% на контексте 640 мс против 4.03% на 160 мс |
-| Точность на живой речи (111 с, 135 слов) | WER 12.59% сырое, 8.15% после корректора и словаря |
-| Скорость ASR | 71 с аудио за 10.4 с (RTF 0.146) |
-| Первый текст на экране | после 0.8 с речи, счёт занимает 66 мс |
-| SAGE 95M на фразу | 220–300 мс, первая фраза 1.9 с (прогрев) |
-| Словарь терминов | меньше 1 мс |
-| Веса | GigaAM 464 МБ + SAGE 383 МБ |
-| Холодный старт | около 10 с (загрузка весов, прогрев) |
+- Terms must first be heard correctly. The dictionary fixes spelling, not a
+  word recognition never heard.
+- SAGE corrects, it does not rewrite: "ну это самое" stays, punctuation and
+  case get fixed. It occasionally swaps a word for a synonym.
+- On fast conversational speech some words are still misheard: 8% WER is not
+  "perfect".
+- `--lang multi` produces text in chunks after pauses, not while typing.
+- Windows only. Linux and macOS are not tested.
+- Code comments are in Russian; the author is Russian-speaking.
 
-Контекст 640 мс выбран по замеру, а не на глаз: на официальном примере GigaAM
-(71 с, 124 слова) он даёт WER 3.23% против 4.03% у 160 мс и вдвое меньшую
-нагрузку на карту. Полный контекст без потокового режима даёт те же 3.23%,
-поэтому второй проход не нужен.
-
-На записи живой речи те же режимы сравнивал так (111 с, 135 слов эталона):
-
-| Режим | WER |
-|---|---|
-| потоковый 160 мс | 14.07% |
-| **потоковый 640 мс** | **12.59%** |
-| полный контекст с VAD (longform) | 13.33% |
-| CTC longform | 14.07% |
-| GigaAM-v3-e2e longform | 17.04% |
-
-То есть 640 мс выигрывает и на читаемом тексте, и на быстрой разговорной
-речи, а старые модели хуже. После корректора и словаря на той же записи
-WER 8.15%. Остаток — ошибки распознавания в словах вроде «постарался»,
-«зашёл стело»: их не правит ни словарь, ни SAGE.
-
-Необязательные корректоры занимают ещё 3.1 ГБ (`sagelarge`) и 1.4 ГБ (`qwen`)
-в `.models/`. Если они не нужны, папки можно удалить: приложение скачает их
-только при явном `--corrector`.
-
-Видеокарта общая с системой: если рядом работает игра, цифры хуже.
-
-## Ограничения
-
-- Термины сначала должны быть услышаны. Если распознавание выдало «докер», словарь
-  вернёт `Docker`, но если оно выдало совсем другое слово, словарь не поможет:
-  это уже ошибка распознавания, а не коррекции.
-- SAGE иногда меняет слово по смыслу: «запушил» превращается в «запустил».
-  Смысл не ломается, но точность формулировки теряется.
-- SAGE правит, но не переписывает: «ну это самое» останется, знаки и регистр исправятся.
-- Вариант `--corrector qwen` умеет латиницу, но выдумывает слова и работает втрое
-  медленнее. В постоянном режиме не используется.
-- Если ничего не распознано, окно так и напишет, буфер обмена не трогается.
-- На обрывках фраз SAGE иногда ставит точки не там, где хотелось бы.
-- На живой диктовке остаются ошибки самого распознавания: «поставил себе»
-  слышится как «постарался», «зашелестело» как «зашёл стело», «ё-моё» как
-  «е-мае». Словарь такие слова не правит: это не термины, а потерянный смысл,
-  и лечится он только другим режимом распознавания или дообучением модели.
-- Качество проверено на официальных примерах GigaAM и на одной живой диктовке
-  с IT-терминами. Для точной настройки присылайте записи через `--save-sessions`.
-- Иконка в трее нарисована кодом как заглушка (микрофон в тёплой рамке).
-  Заменить можно функцией `tray_icon()`.
-- Переформулировки «чтобы звучало складнее» нет. По собранным данным готовой
-  маленькой русской модели для этого не существует; `rut5-small` (65M) не
-  годится, дообучение упрётся в размер. Реалистичный путь: отдельный шаг
-  инструктивной моделью 0.5–1B поверх SAGE.
-
-## Проверки
-
-Текстовая часть проверяется без видеокарты и моделей, за доли секунды:
+## Tests
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-19 тестов на словарь терминов, чистку артефактов и нарезку текста. Если
-ставите зависимости не скриптом, нужен `pytest`.
+21 tests over the term dictionary, text cleanup and splitting. They need no GPU
+and run in a fraction of a second.
 
-## Лицензии
+## License
 
-GigaAM-v4 и SAGE FRED-T5 распространяются по MIT, включая базовую FRED-T5-1.7B.
-Ограничений на локальное и коммерческое использование нет; условия смотрите в
-карточках моделей. Код приложения тоже под MIT, см. [LICENSE](LICENSE).
+MIT for the code, see [LICENSE](LICENSE). Models: GigaAM-v4 and SAGE FRED-T5 are
+MIT too, Whisper is MIT, so local and commercial use is fine.
 
-## Куда развивать
+## Roadmap
 
-Русский путь сейчас: GigaAM-v4 (ru-en) плюс SAGE плюс словарь терминов.
-Для других языков это разбивается на три независимых решения:
-
-1. **Распознавание.** В пакете GigaAM уже есть `multilingual_v2_rnnt` на 21
-   язык и `multilingual_v2_ssl`. Значит, выбор языка сводится к имени модели
-   в `Settings.asr_model`, а не к переписыванию пайплайна.
-2. **Коррекция.** SAGE обучен только на русском. Для английского нужен либо
-   пунктуатор без правки орфографии, либо отключение корректора: тогда текст
-   приходит как есть, но в нормальном регистре и с точками от e2e-головы.
-3. **Словарь терминов.** `terms.json` придётся делать отдельным на язык:
-   для английского он просто не нужен.
-
-Порядок работ, который я считаю правильным: сначала довести русский до
-предсказуемого качества на живой речи, потом добавить выбор языка как пресет
-(`--lang ru|multi|en`), и только потом упаковку в установщик.
-
-Русский и английский уже работают, остальные языки идут через Whisper.
-Дальше по списку: установщик или готовый `.exe`, выбор микрофона в трее,
-правка финального текста прямо в окне и короткое демо-видео для README.
-
-Отдельно про дообучение: подстраивать модель под голос одного человека для
-публичного продукта неправильно. Модель обучена на 58 тысячах часов, сотня
-секунд одного голоса ничего не добавит остальным, зато может ухудшить их
-результат. Персонализация должна идти через личный словарь терминов, который
-у каждого свой и никому не мешает.
+- Installer or a ready `.exe`, so nobody needs Python.
+- Microphone picker in the tray.
+- Editing the final text right in the window before copying.

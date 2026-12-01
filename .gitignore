@@ -7,3 +7,9 @@ __pycache__/
 .sessions/
 .pytest_cache/
 third_party/
+docs/LAUNCH.md
+.frames_ru/
+.frames_en/
+.frames/
+.tmp_*
+samples/demo_ru.wav

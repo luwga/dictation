@@ -124,6 +124,79 @@ os.environ.setdefault("HF_HOME", str(HF_CACHE))
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "120")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
+# ---------------------------------------------------------------- язык интерфейса
+
+STRINGS = {
+    "ru": {
+        "app": "Диктовка",
+        "loading": "Загрузка",
+        "loading_models": "Загружаю модели",
+        "loading_hint": "Модели загружаются. Первый запуск скачивает веса.",
+        "ready": "Готов",
+        "ready_hint": "Ctrl+Alt+D: начать диктовку.\nТекст появится здесь и сам уйдёт в буфер обмена.",
+        "listening": "Слушаю",
+        "finishing": "Завершаю",
+        "correcting": "Правлю текст",
+        "printing": "Перепечатываю",
+        "done": "Готово, текст в буфере",
+        "empty": "Ничего не распознано",
+        "load_failed": "Не удалось загрузить модели",
+        "mic_error": "Микрофон: {error}",
+        "demo": "Демо",
+        "status_gigaam": "Загружаю GigaAM-v4",
+        "status_gigaam_en": "Загружаю GigaAM-v4 (английский)",
+        "status_whisper": "Загружаю Whisper ({lang})",
+        "status_corrector": "Загружаю корректор ({kind})",
+        "tray_dictate": "Диктовать",
+        "tray_show": "Показать окно",
+        "tray_hide": "Скрыть",
+        "tray_terms": "Словарь терминов",
+        "tray_quit": "Выход",
+        "already_running": "Диктовка уже запущена: ищите иконку в трее.",
+    },
+    "en": {
+        "app": "Dictation",
+        "loading": "Loading",
+        "loading_models": "Loading models",
+        "loading_hint": "Loading models. The first run downloads the weights.",
+        "ready": "Ready",
+        "ready_hint": "Ctrl+Alt+D to start dictation.\nThe text appears here and is copied to the clipboard.",
+        "listening": "Listening",
+        "finishing": "Finishing",
+        "correcting": "Correcting text",
+        "printing": "Retyping",
+        "done": "Done, text is in the clipboard",
+        "empty": "Nothing recognized",
+        "load_failed": "Could not load models",
+        "mic_error": "Microphone: {error}",
+        "demo": "Demo",
+        "status_gigaam": "Loading GigaAM-v4",
+        "status_gigaam_en": "Loading GigaAM-v4 (English)",
+        "status_whisper": "Loading Whisper ({lang})",
+        "status_corrector": "Loading corrector ({kind})",
+        "tray_dictate": "Dictate",
+        "tray_show": "Show window",
+        "tray_hide": "Hide",
+        "tray_terms": "Terms dictionary",
+        "tray_quit": "Quit",
+        "already_running": "Dictation is already running: look for the tray icon.",
+    },
+}
+
+_LANG = "ru"
+
+
+def set_language(lang: str) -> None:
+    """Интерфейс говорит на языке диктовки: ru, en, а для multi — английский."""
+    global _LANG
+    _LANG = lang if lang in STRINGS else "en"
+
+
+def t(key: str, **kwargs) -> str:
+    table = STRINGS.get(_LANG, STRINGS["en"])
+    text = table.get(key) or STRINGS["en"].get(key, key)
+    return text.format(**kwargs) if kwargs else text
+
 # ---------------------------------------------------------------- буфер обмена
 
 
@@ -832,15 +905,15 @@ class Engine:
     def load(self) -> None:
         try:
             if self.settings.lang == "ru":
-                self._emit("status", "Загружаю GigaAM-v4")
+                self._emit("status", t("status_gigaam"))
             elif self.settings.lang == "en":
-                self._emit("status", "Загружаю GigaAM-v4 (английский)")
+                self._emit("status", t("status_gigaam_en"))
             else:
-                self._emit("status", f"Загружаю Whisper ({self.settings.lang})")
+                self._emit("status", t("status_whisper", lang=self.settings.lang))
             self.asr = create_asr(self.settings)
             self.asr.warmup()
             if self.settings.corrector_enabled and self.settings.lang == "ru":
-                self._emit("status", f"Загружаю корректор ({self.settings.corrector_kind})")
+                self._emit("status", t("status_corrector", kind=self.settings.corrector_kind))
                 self.corrector = make_corrector(self.settings)
             self._corrector_thread = threading.Thread(
                 target=self._corrector_loop, name="corrector", daemon=True
@@ -857,14 +930,14 @@ class Engine:
             raise RuntimeError("Модели ещё загружаются")
         recorder = MicRecorder(self.settings.sample_rate, self.settings.mic_block_ms, device)
         recorder.start()
-        self._begin(recorder, "Слушаю")
+        self._begin(recorder, t("listening"))
 
     def start_demo(self, path: str | Path) -> None:
         if self.asr is None:
             raise RuntimeError("Модели ещё загружаются")
         audio = load_audio_file(path, self.settings.sample_rate)
         block = max(1, int(self.settings.sample_rate * self.settings.mic_block_ms / 1000))
-        self._begin(ArraySource(audio, block, self.settings.sample_rate), "Демо")
+        self._begin(ArraySource(audio, block, self.settings.sample_rate), t("demo"))
 
     def _begin(self, source, status: str) -> None:
         self._session += 1
@@ -1068,7 +1141,7 @@ class App:
         self.dot.pack(side="left")
         self.dot_id = self.dot.create_oval(1, 1, 9, 9, fill=MUTED, outline="")
 
-        self.state_label = tk.Label(header, text="Загрузка", font=FONT_HINT, bg=PANEL, fg=MUTED)
+        self.state_label = tk.Label(header, text=t("loading"), font=FONT_HINT, bg=PANEL, fg=MUTED)
         self.state_label.pack(side="left", padx=(8, 0))
 
         self.close_button = tk.Label(header, text="✕", font=FONT_HINT, bg=PANEL, fg=MUTED, cursor="hand2")
@@ -1116,7 +1189,7 @@ class App:
             widget.bind("<B1-Motion>", self._drag_move)
 
         self._set_state("boot", "Загружаю модели")
-        self.text.insert("1.0", "Модели загружаются. Первый запуск скачивает веса.", "hint")
+        self.text.insert("1.0", t("loading_hint"), "hint")
 
     def _readonly_key(self, event: tk.Event) -> str | None:
         if event.state & 0x4:
@@ -1253,13 +1326,13 @@ class App:
             else:
                 self.engine.start(self.settings.input_device)
         except Exception as exc:
-            self._set_state("error", f"Микрофон: {exc}")
+            self._set_state("error", t("mic_error", error=exc))
             return
 
     def stop_recording(self) -> None:
         if not self.engine.recording:
             return
-        self._set_state("finishing", "Завершаю")
+        self._set_state("finishing", t("finishing"))
         self.engine.stop()
 
     # --- события движка
@@ -1271,35 +1344,30 @@ class App:
                     self.state_label.configure(text=event.text)
             case "ready":
                 if self.state == "boot":
-                    self._set_state("idle", "Готов")
+                    self._set_state("idle", t("ready"))
                     self.text.delete("1.0", "end")
-                    self.text.insert(
-                        "1.0",
-                        f"{HOTKEY_LABEL}: начать диктовку.\n"
-                        "Текст появится здесь и сам уйдёт в буфер обмена.",
-                        "hint",
-                    )
+                    self.text.insert("1.0", t("ready_hint"), "hint")
                     if self.settings.demo_file:
                         self.root.after(300, self.start_recording)
             case "append":
                 self._typer_pending += event.text
                 self._start_typer()
             case "started":
-                self._set_state("recording", "Слушаю")
+                self._set_state("recording", t("listening"))
             case "raw_done":
                 self._flush_typer()
-                self._set_state("correcting", "Правлю текст")
+                self._set_state("correcting", t("correcting"))
                 self._start_shine()
             case "final":
                 self._stop_shine()
                 if not event.text.strip():
-                    self._set_state("idle", "Ничего не распознано")
+                    self._set_state("idle", t("empty"))
                     return
                 self._start_reprint(event.text)
             case "error":
                 self._set_state("error", event.text)
             case "fatal":
-                self._set_state("error", "Не удалось загрузить модели")
+                self._set_state("error", t("load_failed"))
                 self._show_fatal(event.text)
 
     def _show_fatal(self, message: str) -> None:
@@ -1309,7 +1377,7 @@ class App:
         from tkinter import messagebox
 
         self.show()
-        messagebox.showerror("Диктовка", message, parent=self.root)
+        messagebox.showerror(t("app"), message, parent=self.root)
 
     # --- печать
 
@@ -1377,7 +1445,7 @@ class App:
         self.text.configure(fg=TEXT)
         self._target = target
         self._pos = 0
-        self._set_state("printing", "Перепечатываю")
+        self._set_state("printing", t("printing"))
         self._reprint_job = self.root.after(30, self._reprint_tick)
 
     def _reprint_tick(self) -> None:
@@ -1402,7 +1470,7 @@ class App:
         if not copy_to_clipboard(self._target):
             self.root.clipboard_clear()
             self.root.clipboard_append(self._target)
-        self._set_state("done", "Готово, текст в буфере")
+        self._set_state("done", t("done"))
         self._refresh_height()
 
     # --- служебное
@@ -1496,15 +1564,15 @@ def start_tray(app: App):
     icon = pystray.Icon(
         "dictation",
         tray_icon(),
-        "Диктовка",
+        t("app"),
         menu=pystray.Menu(
-            pystray.MenuItem("Диктовать", lambda: app.actions.put("toggle"), default=True),
-            pystray.MenuItem("Показать окно", lambda: app.actions.put("show")),
-            pystray.MenuItem("Скрыть", lambda: app.actions.put("hide")),
+            pystray.MenuItem(t("tray_dictate"), lambda: app.actions.put("toggle"), default=True),
+            pystray.MenuItem(t("tray_show"), lambda: app.actions.put("show")),
+            pystray.MenuItem(t("tray_hide"), lambda: app.actions.put("hide")),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Словарь терминов", lambda: open_terms_file()),
+            pystray.MenuItem(t("tray_terms"), lambda: open_terms_file()),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Выход", lambda: app.actions.put("quit")),
+            pystray.MenuItem(t("tray_quit"), lambda: app.actions.put("quit")),
         ),
     )
     threading.Thread(target=icon.run, name="tray", daemon=True).start()
@@ -1580,15 +1648,15 @@ def main(argv: list[str] | None = None) -> int:
         except Exception:
             pass
 
-    parser = argparse.ArgumentParser(description="Диктовка: трей, горячая клавиша, плавающее окно")
-    parser.add_argument("--demo", metavar="FILE", help="проиграть аудиофайл вместо микрофона")
-    parser.add_argument("--lang", choices=("ru", "en", "multi"), default="ru", help="язык диктовки")
-    parser.add_argument("--no-correct", action="store_true", help="без корректора")
-    parser.add_argument("--corrector", choices=sorted(CORRECTOR_MODELS), help="какой корректор использовать")
-    parser.add_argument("--save-sessions", action="store_true", help="сохранять аудио и тексты в .sessions/")
-    parser.add_argument("--opaque", action="store_true", help="непрозрачный фон для записи демо")
-    parser.add_argument("--compare", metavar="FILE", help="сравнить корректоры на строках файла и выйти")
-    parser.add_argument("--kinds", default="sage95,sagelarge,qwen,vikhr", help="список корректоров для --compare")
+    parser = argparse.ArgumentParser(description="Local dictation: tray, global hotkey, floating window")
+    parser.add_argument("--demo", metavar="FILE", help="replay an audio file instead of the microphone")
+    parser.add_argument("--lang", choices=("ru", "en", "multi"), default="ru", help="dictation language")
+    parser.add_argument("--no-correct", action="store_true", help="disable the corrector")
+    parser.add_argument("--corrector", choices=sorted(CORRECTOR_MODELS), help="which corrector to use")
+    parser.add_argument("--save-sessions", action="store_true", help="save audio and texts to .sessions/")
+    parser.add_argument("--opaque", action="store_true", help="opaque background for demo recording")
+    parser.add_argument("--compare", metavar="FILE", help="compare correctors on a file and exit")
+    parser.add_argument("--kinds", default="sage95,sagelarge,qwen,vikhr", help="corrector list for --compare")
     args = parser.parse_args(argv)
 
     if args.compare:
@@ -1598,6 +1666,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = Settings()
     settings.demo_file = args.demo
     settings.lang = args.lang
+    set_language(settings.lang)
     if args.corrector:
         settings.corrector_kind = args.corrector
     settings.save_sessions = args.save_sessions
@@ -1607,7 +1676,7 @@ def main(argv: list[str] | None = None) -> int:
 
     _dpi_awareness()
     if _already_running():
-        print("Диктовка уже запущена: ищите иконку в трее.")
+        print(t("already_running"))
         return 0
     app = App(settings)
     icon = start_tray(app)
