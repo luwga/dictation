@@ -37,8 +37,8 @@ cut at pauses and text appears in chunks, not letter by letter.
 
 ## Install
 
-Requirements: Windows 10/11, an NVIDIA GPU with CUDA 12.8+ (RTX 50xx and newer),
-about 4 GB of free VRAM.
+Requirements: Windows 10/11, an NVIDIA GPU supported by CUDA 12.8 (RTX 20xx and
+newer; tested on RTX 5060 Ti), about 4 GB of free VRAM.
 
 ### Windows installer
 
