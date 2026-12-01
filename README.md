@@ -43,7 +43,8 @@ cut at pauses and text appears in chunks, not letter by letter.
 ## Install
 
 Requirements: Windows 10/11, an NVIDIA GPU supported by CUDA 12.8 (RTX 20xx and
-newer; tested on RTX 5060 Ti), about 4 GB of free VRAM.
+newer; tested on RTX 5060 Ti 16 GB only), about 4 GB of free VRAM. Cards with
+8 GB and 12 GB were not tested; see docs/TESTING-3060TI.md.
 
 ### Windows installer
 
@@ -414,6 +415,9 @@ marketing page.
   "perfect".
 - `--lang multi` produces text in chunks after pauses, not while typing.
 - Windows only. Linux and macOS are not tested.
+- Hardware was verified on RTX 5060 Ti 16 GB. 8 GB and 12 GB cards remain
+  unverified, and so does Windows 10 (the install and upgrade checks ran on
+  Windows 11 build 26300).
 - Code comments are in Russian; the author is Russian-speaking.
 
 ## Tests
@@ -433,8 +437,16 @@ downloaded weights, the settings file (including one written by 0.1.0), the
 shortcut parser and conflict rules, the WCAG AA contrast of both themes, the clipboard snapshot and the paste safety rules.
 
 `tools.check_ui` opens real windows: the dictation window in six states, all
-seven settings sections, the theme switch, the shortcut capture, and the six
-wizard steps. It reports 67 checks and does not touch video memory.\n\nThree more checks need a desktop, not models:\n\n`powershell\n.\\.venv\\Scripts\\python.exe -m tools.check_paste      # Notepad, real paste, 15 checks\n.\\.venv\\Scripts\\python.exe -m tools.check_app_paste  # whole delivery path, 11 checks\n.\\.venv\\Scripts\\python.exe -m tools.check_upgrade    # 0.1.0 settings and installer file set\n`
+eight settings sections, the theme switch, the shortcut capture, and the seven
+wizard steps. It reports 67 checks and does not touch video memory.
+
+Three more checks need a desktop, not models:
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.check_paste      # Notepad, real paste, 15 checks
+.\.venv\Scripts\python.exe -m tools.check_app_paste  # whole delivery path, 11 checks
+.\.venv\Scripts\python.exe -m tools.check_upgrade    # 0.1.0 settings and installer file set
+```
 
 ## License
 

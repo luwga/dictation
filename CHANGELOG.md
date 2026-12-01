@@ -70,7 +70,15 @@ the 0.2.0 stabilization work; everything below is product work on top of it.
 - The main window re-measured and resized correctly on every state change.
 - A broken `hotkey` value in the settings file no longer prevents startup.
 - Theme switching no longer leaves half-painted windows.
-- Settings from 0.1.0 (microphone only) load cleanly; unknown keys are ignored.
+- A v0.1.0 user (the personal dictionary was the only user data) upgrades
+  cleanly: the dictionary is untouched, the first 0.2.0 launch runs the setup
+  and never enables automatic paste by itself.
+- The installer failed on modern Windows: Inno Setup enables RedirectionGuard
+  and passes it to child processes, and uv python install could not create its
+  Python junction ("untrusted mount point", os error 448). The installer now
+  disables RedirectionGuard for that reason, and the clean install works.
+- Uninstall left bytecode caches behind; both __pycache__ directories are now
+  removed, so the install folder is deleted completely.
 
 ### Known limits
 
@@ -78,13 +86,18 @@ the 0.2.0 stabilization work; everything below is product work on top of it.
   an OOM falls back to SAGE and keeps the text, but this is not hardware-tested.
 - English and multi-language runs are covered by unit tests only, not by live
   quality measurements. AI modes stay available for Russian only, on purpose.
-- Full SHA256 verification of the weights is not implemented: the download is
-  checked by file size, index and manifest structure. Downloading 3.8 GB again
-  on every launch to hash it would cost minutes.
 - Model download speed depends on the ModelScope mirror.
 - A clipboard paste cannot restore GDI bitmaps and metafiles; the app reports that instead of pretending.
 - Pasting into an elevated application is refused by Windows UIPI; the app falls back to the clipboard.
-- The installer was compiled and its file list verified, but a full clean install and uninstall were not executed in this environment.
+- The installer was exercised on Windows 11 build 26300: clean install, launch,
+  upgrade from v0.1.0, uninstall. A pristine virtual machine and Windows 10
+  were not tested.
+- The released v0.1.0 installer carries the RedirectionGuard bug: installing it
+  silently on current Windows fails at the Python step. v0.2.0 fixes it; users
+  who still need the old version can run its installer with
+  /NOREDIRECTIONGUARD.
+- Model files are verified against upstream checksums after the download, but
+  the check needs network access; offline it degrades to sizes and structure.
 - No automatic update check; the app shows the version and links to releases.
 
 ## 0.1.0
