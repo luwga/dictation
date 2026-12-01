@@ -13,3 +13,5 @@ docs/LAUNCH.md
 .frames/
 .tmp_*
 samples/demo_ru.wav
+dist/
+installer/uv.exe
