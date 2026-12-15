@@ -102,6 +102,8 @@ def main_window(app: d.App, state: str) -> None:
         app.text.delete("1.0", "end")
         app.text.insert("1.0", sample, "final")
         app._last_text = sample
+        app._final_note = d.t("done")
+        app._set_state("done", d.t("done"))
         app.edit_last_text()
     pump(app.root, 0.5)
     app.show()

@@ -49,11 +49,10 @@ class PastePrompt:
 
         head = tk.Frame(holder, bg=palette.window)
         head.pack(fill="x")
-        icon = tk.Canvas(head, width=ui_theme.px(30), height=ui_theme.px(30), bg=palette.window, highlightthickness=0)
-        icons.draw(icon, "dictation", ui_theme.px(15), ui_theme.px(15), size=ui_theme.px(26), color=palette.accent)
+        icon = widgets.brand_mark(head, size=36, bg=palette.window)
         icon.pack(side="left")
-        widgets.label(head, self.t("paste_prompt_title"), font="h1", bg=palette.window).pack(
-            side="left", padx=(ui_theme.px(8), 0)
+        widgets.label(head, self.t("paste_prompt_title"), font="display", bg=palette.window).pack(
+            side="left", padx=(ui_theme.px(12), 0)
         )
 
         widgets.label(

@@ -129,3 +129,23 @@ def test_reload_picks_up_edited_file(tmp_path: Path) -> None:
     assert glossary.reload_if_changed() is True
     assert glossary.apply("и сиай, и апи") == "и CI, и API"
     assert glossary.reload_if_changed() is False
+
+
+def test_hotkey_does_not_start_a_second_capture_while_finishing() -> None:
+    """The previous capture is still flushing its last block."""
+
+    class FakeApp:
+        _pasting = False
+        state = "finishing"
+        calls: list[str] = []
+
+        def start_recording(self) -> None:
+            self.calls.append("start")
+
+    app = FakeApp()
+    d.App.toggle(app)
+    assert app.calls == []
+
+    app.state = "correcting"
+    d.App.toggle(app)
+    assert app.calls == ["start"]

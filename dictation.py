@@ -42,12 +42,12 @@ from dictation_ui.theme import (
 
 # ---------------------------------------------------------------- настройки
 
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 PRODUCT_URL = "https://github.com/luwga/dictation"
 DEFAULT_HOTKEY = "ctrl+alt+d"
 
 HOTKEY_VK = 0x44  # клавиша D: код виртуальной клавиши не зависит от раскладки
-WINDOW_WIDTH = 720
+WINDOW_WIDTH = 740
 WINDOW_MAX_LINES = 9
 WINDOW_MIN_LINES = 2
 BOTTOM_MARGIN = 96
@@ -400,7 +400,7 @@ STRINGS = {
         "tray_hide": "Скрыть",
         "tray_terms": "Словарь терминов",
         "tray_mic": "Микрофон",
-        "editing": "Правлю текст: Esc или Ctrl+Enter сохраняет",
+        "editing": "Правка текста",
         "edit_after_done": "Править можно после «Готово, текст в буфере»",
         "mic_none": "Микрофоны не найдены",
         "mic_changed": "Микрофон: {name}",
@@ -461,6 +461,9 @@ STRINGS = {
         "settings_autounload_never": "никогда",
         "settings_autounload_min": "{minutes} мин",
         "settings_close": "Закрыть",
+        "brand_tagline": "Локальная диктовка",
+        "settings_header_kicker": "Настройки",
+        "settings_autosave": "Изменения сохраняются сразу",
         "settings_lang_note": "AI-режимы доступны только для русского языка",
         "tray_settings": "Настройки…",
         "settings_device": "Устройство: {device}, свободно {free} ГБ видеопамяти",
@@ -715,6 +718,8 @@ STRINGS = {
         "footer_pasting": "Вставляю текст в активное окно.",
         "pasted_title": "Текст вставлен",
         "pasted_footer": "Вставлено в «{app}». Буфер обмена остался вашим.",
+        "pasted_footer_lost": "Вставлено в «{app}». Не все форматы прежнего буфера удалось восстановить.",
+        "pasted_footer_unrestored": "Вставлено в «{app}». Прежний буфер обмена мог не восстановиться — проверьте его.",
         "paste_copied_title": "Текст в буфере",
         "paste_reason_no_target": "Вставлять некуда: диктовка началась в окне Dictation. Текст скопирован.",
         "paste_reason_own_target": "В собственное окно текст не вставляется. Текст скопирован.",
@@ -805,7 +810,7 @@ STRINGS = {
         "tray_hide": "Hide",
         "tray_terms": "Terms dictionary",
         "tray_mic": "Microphone",
-        "editing": "Editing: Esc or Ctrl+Enter saves",
+        "editing": "Edit text",
         "edit_after_done": "Editing is available once the text is done",
         "mic_none": "No microphones found",
         "mic_changed": "Microphone: {name}",
@@ -866,6 +871,9 @@ STRINGS = {
         "settings_autounload_never": "never",
         "settings_autounload_min": "{minutes} min",
         "settings_close": "Close",
+        "brand_tagline": "Local dictation",
+        "settings_header_kicker": "Settings",
+        "settings_autosave": "Changes are saved as you go",
         "settings_lang_note": "AI modes are available for Russian only",
         "tray_settings": "Settings…",
         "settings_device": "Device: {device}, {free} GB of video memory free",
@@ -1120,6 +1128,8 @@ STRINGS = {
         "footer_pasting": "Pasting the text into the active window.",
         "pasted_title": "Text pasted",
         "pasted_footer": "Pasted into \"{app}\". Your clipboard is untouched.",
+        "pasted_footer_lost": "Pasted into \"{app}\". Not every format from your previous clipboard could be restored.",
+        "pasted_footer_unrestored": "Pasted into \"{app}\". Your previous clipboard may not have been restored — please check it.",
         "paste_copied_title": "Text is in the clipboard",
         "paste_reason_no_target": "Nowhere to paste: dictation started in the Dictation window. The text was copied.",
         "paste_reason_own_target": "Dictation never pastes into its own window. The text was copied.",
@@ -1348,7 +1358,19 @@ def save_user_settings(values: dict) -> None:
     values = dict(values)
     if not values.get("input_device_name"):
         values.pop("input_device_name", None)
-    USER_SETTINGS_FILE.write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    payload = json.dumps(values, ensure_ascii=False, indent=2) + "\n"
+    # Write beside the target and swap atomically. A power cut in the middle of
+    # a direct write used to leave half a JSON file, which was then read as
+    # "no settings" and overwritten by the next save.
+    temporary = USER_SETTINGS_FILE.with_name(USER_SETTINGS_FILE.name + ".tmp")
+    try:
+        temporary.write_text(payload, encoding="utf-8")
+        os.replace(temporary, USER_SETTINGS_FILE)
+    finally:
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
 
 
 def remember_device(settings: Settings, device: int) -> None:
@@ -3544,37 +3566,38 @@ class App:
         self.dot.pack(side="left", pady=(0, ui_theme.px(1)))
         self.dot.bind("<Button-1>", self._drag_start)
 
-        self.state_label = widgets.label(header, t("loading"), font="h2", bg=surface)
-        self.state_label.pack(side="left", padx=(ui_theme.px(8), 0))
+        self.state_label = widgets.label(header, t("loading"), font="h1", bg=surface)
+        self.state_label.pack(side="left", padx=(ui_theme.px(9), 0))
         self.state_label.bind("<Button-1>", self._drag_start)
         self.state_label.bind("<B1-Motion>", self._drag_move)
 
         self.mode_label = widgets.label(
-            header, self._mode_text(), font="caption", color="text_secondary", bg=surface
+            header, self._mode_text(), font="mono", color="accent", bg=surface
         )
-        self.mode_label.pack(side="left", padx=(ui_theme.px(10), 0))
+        self.mode_label.pack(side="left", padx=(ui_theme.px(12), 0))
         self.mode_label.configure(cursor="hand2")
         self.mode_label.bind("<Button-1>", lambda _event: self.open_settings_window("modes"))
         self.mode_label.bind("<B1-Motion>", self._drag_move)
 
         self.close_button = widgets.IconButton(
-            header, "close", self.hide, size=26, tooltip="close", bg=surface
+            header, "close", self.hide, size=28, tooltip="close", bg=surface
         )
         self.close_button.pack(side="right")
         self.edit_button = widgets.IconButton(
             header, "edit", lambda: self.root.after_idle(self.edit_last_text),
-            size=26, tooltip="edit", bg=surface,
+            size=28, tooltip="edit", bg=surface,
         )
         self.edit_button.pack(side="right", padx=(ui_theme.px(4), 0))
-        self.hotkey_label = widgets.label(
-            header, format_hotkey(current_hotkey(self.settings)), font="caption",
-            color="text_tertiary", bg=surface,
+        self.hotkey_label = tk.Label(
+            header, text=format_hotkey(current_hotkey(self.settings)), font=ui_theme.font("mono"),
+            fg=ui_theme.color("text_secondary"), bg=ui_theme.color("surface_alt"),
+            padx=ui_theme.px(7), pady=ui_theme.px(2), bd=0,
         )
-        self.hotkey_label.pack(side="right", padx=(0, ui_theme.px(8)))
+        self.hotkey_label.pack(side="right", padx=(0, ui_theme.px(10)))
 
         # --- форма волны: единственный визуальный мотив продукта
-        self.waveform = widgets.Waveform(self.content, height=18, bg=surface)
-        self.waveform.pack(fill="x", pady=(ui_theme.px(8), ui_theme.px(6)))
+        self.waveform = widgets.Waveform(self.content, height=22, bg=surface)
+        self.waveform.pack(fill="x", pady=(ui_theme.px(7), ui_theme.px(7)))
 
         # --- текст. Высота в строках маленькая намеренно: pack отдаёт место по
         # запросу, и Text с умолчанием в 24 строки выдавил бы подвал за край.
@@ -3593,8 +3616,8 @@ class App:
             pady=ui_theme.px(4),
             insertwidth=0,
             highlightthickness=0,
-            spacing1=ui_theme.px(3),
-            spacing3=ui_theme.px(3),
+            spacing1=ui_theme.px(4),
+            spacing3=ui_theme.px(4),
             selectbackground=ui_theme.color("accent_soft"),
             selectforeground=ui_theme.color("text"),
             cursor="arrow",
@@ -3608,7 +3631,9 @@ class App:
         # --- подвал: что происходит и что можно сделать дальше.
         # Упакован до текста, чтобы место досталось ему первому.
         self.footer = tk.Frame(self.content, bg=surface)
-        self.footer.pack(fill="x", side="bottom", pady=(ui_theme.px(6), 0))
+        self.footer.pack(fill="x", side="bottom", pady=(ui_theme.px(8), 0))
+        self._footer_rule = tk.Frame(self.footer, bg=ui_theme.color("border"), height=1)
+        self._footer_rule.pack(fill="x", pady=(0, ui_theme.px(7)))
         self.footer_text = widgets.label(self.footer, "", font="caption", color="text_secondary", bg=surface, wrap=True)
         self.footer_text.pack(side="left", fill="x", expand=True)
         self.footer_actions = tk.Frame(self.footer, bg=surface)
@@ -3669,7 +3694,7 @@ class App:
         active = self.state in ("recording", "finishing", "correcting")
         self.shell.delete("plate")
         self.shell.create_polygon(
-            rounded_points(0.5, 0.5, width - 0.5, height - 0.5, ui_theme.px(14)),
+            rounded_points(0.5, 0.5, width - 0.5, height - 0.5, ui_theme.px(12)),
             fill=ui_theme.color("surface"),
             outline=ui_theme.color("accent") if active else ui_theme.color("border_strong"),
             width=ui_theme.px(2) if self.state == "recording" else 1,
@@ -3712,7 +3737,10 @@ class App:
             + ui_theme.px(8)
             + 2
         )
-        return chrome + lines * self.line_height
+        # Tk adds spacing1/spacing3 to every display line and the Text widget
+        # has its own vertical padding. Without those, the last hint line was
+        # clipped by the footer on a fresh install.
+        return chrome + lines * (self.line_height + ui_theme.px(8)) + ui_theme.px(8)
 
     def _place_window(self) -> None:
         height = self._wanted_height()
@@ -3788,6 +3816,7 @@ class App:
 
     def _set_state(self, state: str, label: str, footer: str | None = None, actions: list | None = None) -> None:
         self.state = state
+        self._show_header_meta(state in {"boot", "idle", "recording", "finishing", "correcting", "printing", "done"})
         color = ui_theme.state_color(state)
         self.dot.set_color(color)
         self.dot.set_pulse(state == "recording")
@@ -3816,6 +3845,25 @@ class App:
             self._pending_scale = False
             self.root.after(60, self._rebuild_for_scale)
 
+    def _show_header_meta(self, visible: bool) -> None:
+        """Mode and shortcut are useful in steady states, not in a long notice."""
+        widgets = (
+            (self.mode_label, "left", (ui_theme.px(12), 0)),
+            (self.hotkey_label, "right", (0, ui_theme.px(10))),
+        )
+        for widget, side, padx in widgets:
+            try:
+                shown = bool(widget.winfo_manager())
+                if visible and not shown:
+                    if widget is self.mode_label:
+                        widget.pack(side="left", after=self.state_label, padx=padx)
+                    else:
+                        widget.pack(side="right", padx=padx)
+                elif not visible and shown:
+                    widget.pack_forget()
+            except tk.TclError:
+                pass
+
     def _copy_last_text(self) -> None:
         text = self._last_text or self.text.get("1.0", "end-1c")
         if not text.strip():
@@ -3829,10 +3877,14 @@ class App:
         """Перерисовать окно под новую тему, не трогая текст и состояние."""
         surface = ui_theme.color("surface")
         try:
-            for frame in (self.content, self.footer, self.footer_actions):
+            for frame in (self.header, self.content, self.footer, self.footer_actions):
                 frame.configure(bg=surface)
             for label in (self.state_label, self.mode_label, self.hotkey_label, self.footer_text):
                 label.configure(bg=surface)
+            self.hotkey_label.configure(
+                bg=ui_theme.color("surface_alt"), fg=ui_theme.color("text_secondary"),
+            )
+            self._footer_rule.configure(bg=ui_theme.color("border"))
             self.state_label.configure(
                 fg=ui_theme.color("text") if self.state in STATUS_BUSY or self.state == "done" else ui_theme.color("text_secondary")
             )
@@ -3842,6 +3894,15 @@ class App:
             self._configure_tags()
         except tk.TclError:
             return
+        # Canvas controls already repainted themselves on the theme event, but
+        # they took their background from frames that were still in the old
+        # palette at that moment. Repaint them once more now that the parent
+        # surfaces have caught up.
+        for control in [self.dot, self.waveform, self.close_button, self.edit_button, *self._footer_buttons]:
+            try:
+                control._restyle()
+            except tk.TclError:
+                pass
         self._draw_shell()
         self._refresh_height()
 
@@ -3890,6 +3951,12 @@ class App:
         if self._pasting:
             # Вставка занимает доли секунды; новая диктовка её не прерывает.
             return
+        if self.state == "finishing":
+            # Захват ещё дописывает последний хвост и сбрасывает состояние
+            # распознавания. Второй старт в этот момент создал бы два потока
+            # на одном ASR. Дождёмся перехода в correcting — оттуда новое
+            # нажатие уже безопасно отменяет старую обработку.
+            return
         if self.state == "editing":
             # Горячая клавиша во время правки ещё и сохраняет правку: иначе она
             # молча потеряется, ведь возврата к предыдущей версии нет.
@@ -3906,6 +3973,8 @@ class App:
     def start_recording(self) -> None:
         if self.state == "boot" or self.engine.asr is None:
             self.show()
+            return
+        if self.state == "finishing":
             return
         # Целевое окно запоминается до того, как мы покажем и сфокусируем своё:
         # иначе вставка всегда шла бы в собственное окно Dictation.
@@ -4031,10 +4100,17 @@ class App:
                 self._pasting = False
                 self._last_paste = event.info.get("outcome")
                 app_name = getattr(self._last_paste, "target_title", "") or ""
+                if not getattr(self._last_paste, "clipboard_restored", True):
+                    footer = t("pasted_footer_unrestored", app=app_name)
+                    self._remember_error("paste: clipboard_not_restored")
+                elif getattr(self._last_paste, "lost_formats", None):
+                    footer = t("pasted_footer_lost", app=app_name)
+                else:
+                    footer = t("pasted_footer", app=app_name)
                 self._set_state(
                     "done",
                     t("pasted_title"),
-                    footer=t("pasted_footer", app=app_name),
+                    footer=footer,
                     actions=[(t("action_copy"), self._copy_last_text, "ghost")],
                 )
             case "paste_failed":
@@ -4084,6 +4160,7 @@ class App:
             self._notice_job = None
         if self.state in STATUS_BUSY:
             self._notice_restore = self.state_label.cget("text")
+            self._show_header_meta(False)
             self.state_label.configure(text=text)
         else:
             self._notice_restore = ""
@@ -4093,6 +4170,7 @@ class App:
     def _clear_notice(self) -> None:
         self._notice_job = None
         if self.state in STATUS_BUSY:
+            self._show_header_meta(self.state in {"recording", "finishing", "correcting", "printing"})
             if self._notice_restore:
                 self.state_label.configure(text=self._notice_restore)
             self._notice_restore = ""
@@ -4104,18 +4182,18 @@ class App:
 
     def _mode_text(self) -> str:
         mode = self.settings.mode if self.settings.mode in MODES else "clean"
-        text = MODE_SHORT[mode]
+        text = MODE_SHORT[mode].upper()
         if mode in LLM_MODES:
             reason = mode_reason(self.settings, mode)
             if reason:
-                return f"· {text} ({reason})"
+                return f"· {text} — {reason}"
         return f"· {text}"
 
     def _mode_color(self) -> str:
         mode = self.settings.mode if self.settings.mode in MODES else "clean"
         if mode in LLM_MODES and mode_reason(self.settings, mode):
             return ui_theme.color("warning")
-        return ui_theme.color("text_secondary")
+        return ui_theme.color("accent")
 
     def refresh_mode_label(self) -> None:
         label_widget = getattr(self, "mode_label", None)
@@ -4123,7 +4201,10 @@ class App:
             label_widget.configure(text=self._mode_text(), fg=self._mode_color())
         hotkey_widget = getattr(self, "hotkey_label", None)
         if hotkey_widget is not None:
-            hotkey_widget.configure(text=format_hotkey(current_hotkey(self.settings)))
+            hotkey_widget.configure(
+                text=format_hotkey(current_hotkey(self.settings)),
+                fg=ui_theme.color("text_secondary"), bg=ui_theme.color("surface_alt"),
+            )
 
     def refresh_settings_window(self) -> None:
         window = getattr(self, "_settings_window", None)
@@ -4685,21 +4766,31 @@ class App:
 
 
 def tray_icon():
-    """Значок в трее: микрофон в тёплой рамке.
+    """Значок в трее: параграф на кобальтовой плитке.
 
     Цвета фиксированы, а не из темы: значок живёт на панели задач и должен
-    выглядеть одинаково и в светлой, и в тёмной Windows.
+    выглядеть одинаково в светлой и тёмной Windows. Знак параграфа — тот же
+    знак, что и в мастере настроек, поэтому иконка и окна читаются как одно
+    приложение, а не как случайный микрофон.
     """
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageFont
 
-    background = "#1A1714"
-    accent = "#E2A153"
     image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((4, 4, 60, 60), radius=16, fill=background, outline=accent, width=3)
-    draw.rounded_rectangle((26, 15, 38, 36), radius=6, fill=accent)
-    draw.arc((18, 26, 46, 50), start=0, end=180, fill=accent, width=3)
-    draw.line((32, 50, 32, 55), fill=accent, width=3)
+    draw.rounded_rectangle((1, 1, 62, 62), radius=16, fill="#2047C6")
+    font = None
+    for path in (r"C:\Windows\Fonts\georgiab.ttf", r"C:\Windows\Fonts\georgia.ttf"):
+        try:
+            font = ImageFont.truetype(path, 50)
+            break
+        except OSError:
+            continue
+    if font is not None:
+        draw.text((32, 28), "¶", font=font, fill="#FFFFFF", anchor="mm")
+    else:
+        draw.rounded_rectangle((27, 15, 38, 34), radius=5, fill="#FFFFFF")
+        draw.arc((19, 26, 46, 49), start=0, end=180, fill="#FFFFFF", width=3)
+        draw.line((32, 49, 32, 54), fill="#FFFFFF", width=3)
     return image
 
 
@@ -5161,5 +5252,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-

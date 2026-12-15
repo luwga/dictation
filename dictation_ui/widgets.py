@@ -5,9 +5,12 @@ buttons, switches and cards on canvases. Everything here reads colour from
 ``theme`` and repaints when the theme or scale changes.
 
 Rules that keep it coherent:
-  * one radius scale (6 for controls, 8 for cards, 14 for floating shells);
+  * one radius scale (5 for controls, 10 for cards, 12 for floating shells);
   * hover, pressed, focused and disabled states on every control;
   * every control is reachable by Tab and responds to Enter/Space.
+
+The shared look is a printed form rather than a consumer dashboard: crisp
+edges, generous type, near-black ink and one cobalt mark for what matters.
 """
 
 from __future__ import annotations
@@ -104,7 +107,7 @@ class RoundedPlate(tk.Frame):
         parent: tk.Misc,
         *,
         tone: str = "surface",
-        radius: int = 8,
+        radius: int = 10,
         border: str | None = "border",
         padding: int = 16,
         bg: str | None = None,
@@ -273,7 +276,7 @@ class Control(tk.Canvas):
         self,
         parent: tk.Misc,
         *,
-        height: int = 34,
+        height: int = 36,
         width: int | None = None,
         bg: str | None = None,
         takefocus: bool = True,
@@ -418,7 +421,7 @@ class Button(Control):
         self.repaint()
 
     def _natural_width(self) -> int:
-        text_width = theme.font("body").measure(self._text) if self._text else 0
+        text_width = theme.font("body_strong").measure(self._text) if self._text else 0
         icon_width = theme.px(18) if self._icon else 0
         gap = theme.px(7) if self._icon and self._text else 0
         return int(text_width + icon_width + gap + 2 * self._padx)
@@ -460,7 +463,11 @@ class Button(Control):
             return (palette.surface_hover if hover else self._canvas_bg()), palette.text, ""
         if self._kind == "link":
             return self._canvas_bg(), palette.accent, ""
-        return (palette.surface_hover if hover else palette.surface), palette.text, palette.border
+        return (
+            palette.surface_hover if hover else palette.surface_alt,
+            palette.text,
+            palette.border_strong,
+        )
 
     def _canvas_bg(self) -> str:
         try:
@@ -475,19 +482,19 @@ class Button(Control):
             width = int(self.cget("width"))
         height = self._height
         fill, fg, outline = self._colors()
-        radius = 6 if self._kind != "link" else 4
+        radius = 5
         if self._kind != "link":
             self.plate(0.5, 0.5, width - 0.5, height - 0.5, radius, fill, outline)
         if self._kind == "link":
             self.create_text(
                 width / 2, height / 2, text=self._text, fill=fg,
-                font=theme.font("body"), anchor="center",
+                font=theme.font("body_strong"), anchor="center",
             )
             self.focus_ring(0, 0, width, height, radius)
             return
         if self._pressed:
             self.plate(0.5, 0.5, width - 0.5, height - 0.5, radius, theme.color("surface_hover") if self._kind != "primary" else theme.palette.accent_hover, "")
-        text_width = theme.font("body").measure(self._text) if self._text else 0
+        text_width = theme.font("body_strong").measure(self._text) if self._text else 0
         icon_width = theme.px(16) if self._icon else 0
         gap = theme.px(7) if self._icon and self._text else 0
         total = icon_width + gap + text_width
@@ -501,7 +508,7 @@ class Button(Control):
         if self._text:
             self.create_text(
                 start + icon_width + gap, height / 2,
-                text=self._text, fill=fg, font=theme.font("body"), anchor="w",
+                text=self._text, fill=fg, font=theme.font("body_strong"), anchor="w",
             )
         self.focus_ring(0.5, 0.5, width - 0.5, height - 0.5, radius)
 
@@ -540,14 +547,14 @@ class IconButton(Control):
         self.delete("all")
         size = self._size
         if self._hover and self._enabled:
-            self.plate(0.5, 0.5, size - 0.5, size - 0.5, 6, theme.color("surface_hover"))
+            self.plate(0.5, 0.5, size - 0.5, size - 0.5, 5, theme.color("surface_alt"))
         if self._pressed:
-            self.plate(0.5, 0.5, size - 0.5, size - 0.5, 6, theme.color("surface_alt"))
+            self.plate(0.5, 0.5, size - 0.5, size - 0.5, 5, theme.color("surface_hover"))
         color = theme.color("text") if self._enabled else theme.color("text_tertiary")
         if self._hover and self._enabled:
-            color = theme.color("accent") if self._tooltip == "" else color
+            color = theme.color("accent")
         icons.draw(self, self._icon, size / 2, size / 2, size=theme.px(16), color=color)
-        self.focus_ring(0.5, 0.5, size - 0.5, size - 0.5, 6)
+        self.focus_ring(0.5, 0.5, size - 0.5, size - 0.5, 5)
 
 
 class Switch(Control):
@@ -753,7 +760,7 @@ class Segmented(Control):
         if width <= 1:
             width = int(self.cget("width")) or theme.px(300)
         height = int(self.cget("height"))
-        radius = 8
+        radius = 7
         self.plate(0.5, 0.5, width - 0.5, height - 0.5, radius, theme.color("surface_alt"), theme.color("border"))
         count = max(1, len(self._choices))
         segment = (width - theme.px(6)) / count
@@ -763,16 +770,16 @@ class Segmented(Control):
             if selected:
                 self.plate(
                     x1 + 2, theme.px(3) + 1, x1 + segment - 2, height - theme.px(3) - 1,
-                    6, theme.color("surface"), theme.color("border_strong"),
+                    5, theme.color("accent"), "",
                 )
-                color = theme.color("text")
+                color = theme.color("on_accent")
             else:
                 color = theme.color("text_secondary")
             if not self._enabled:
                 color = theme.color("text_tertiary")
             self.create_text(
                 x1 + segment / 2, height / 2, text=text, fill=color,
-                font=theme.font("body"), anchor="center",
+                font=theme.font("body_strong"), anchor="center",
             )
         self.focus_ring(0.5, 0.5, width - 0.5, height - 0.5, radius)
 
@@ -1209,7 +1216,7 @@ class Waveform(Control):
     processing it flows. It exists to answer "is it hearing me?" without text.
     """
 
-    BAR_COUNT = 72
+    BAR_COUNT = 56
 
     def __init__(self, parent: tk.Misc, *, height: int = 22, bg: str | None = None) -> None:
         self._levels: list[float] = [0.0] * self.BAR_COUNT
@@ -1273,24 +1280,31 @@ class Waveform(Control):
         # масштабе и в любом размере окна.
         count = self.BAR_COUNT
         slot = width / count
-        bar_w = max(1.5, slot * 0.5)
+        bar_w = max(1.5, min(theme.px(4), slot * 0.58))
         mid = height / 2
         import math
 
         if self._mode in ("idle", "error"):
-            # В покое мотив превращается в одну спокойную линию: нечего
-            # показывать, значит и рисовать нечего.
+            # В покое — тонкая наборная линейка с короткой синей засечкой.
+            # Она напоминает о курсоре, но не мигает и не требует внимания.
             color = theme.color("border_strong") if self._mode == "idle" else theme.color("danger")
             self.create_line(0, mid, width, mid, fill=color, width=1)
+            if self._mode == "idle":
+                self.create_line(0, mid, theme.px(34), mid, fill=theme.color("accent"), width=theme.px(2))
             return
         for index in range(count):
             x = index * slot + (slot - bar_w) / 2
             if self._mode == "recording":
-                bar = max(theme.px(2), (height - theme.px(4)) * self._levels[index])
+                # Плавное затухание к краям превращает случайные уровни
+                # микрофона в осмысленную звуковую дорожку.
+                edge = min(1.0, (index + 2) / 6, (count - index) / 6)
+                energy = self._levels[index] * edge
+                bar = max(theme.px(2), (height - theme.px(4)) * energy)
                 color = theme.color("accent")
             else:  # working
-                wave = (math.sin(self._phase + index * 0.45) + 1) / 2
-                bar = max(theme.px(2), (height - theme.px(6)) * (0.25 + 0.6 * wave))
+                wave = (math.sin(self._phase + index * 0.38) + 1) / 2
+                edge = min(1.0, (index + 2) / 8, (count - index) / 8)
+                bar = max(theme.px(2), (height - theme.px(6)) * (0.18 + 0.62 * wave ** 2) * edge)
                 color = theme.color("accent")
             self.create_polygon(
                 rounded_points(x, mid - bar / 2, x + bar_w, mid + bar / 2, bar_w / 2),
@@ -1299,7 +1313,7 @@ class Waveform(Control):
 
 
 class StatusDot(Control):
-    """State dot. It marks real pipeline state, so a slow pulse is justified."""
+    """Block cursor used as a state mark. It pulses only while listening."""
 
     def __init__(self, parent: tk.Misc, *, size: int = 10, bg: str | None = None) -> None:
         self._color = theme.color("text_tertiary")
@@ -1354,15 +1368,22 @@ class StatusDot(Control):
         if size <= 1:
             return
         cx = cy = size / 2
+        plate = max(theme.px(2), size - theme.px(3))
+        x1 = cx - plate / 2
+        y1 = cy - plate / 2
+        x2 = cx + plate / 2
+        y2 = cy + plate / 2
         if self._pulse:
             halo = (math.sin(self._phase) + 1) / 2
-            radius = size / 2 * (0.75 + 0.25 * halo)
-            self.create_oval(
-                cx - radius, cy - radius, cx + radius, cy + radius,
+            grow = theme.px(2) + theme.px(2) * halo
+            self.create_polygon(
+                rounded_points(x1 - grow, y1 - grow, x2 + grow, y2 + grow, theme.px(3)),
                 fill="", outline=self._color, width=1,
             )
-        inner = size / 2 - theme.px(1.5)
-        self.create_oval(cx - inner, cy - inner, cx + inner, cy + inner, fill=self._color, outline="")
+        self.create_polygon(
+            rounded_points(x1, y1, x2, y2, theme.px(2)),
+            fill=self._color, outline="",
+        )
 
 
 class RadioCard(tk.Frame):
@@ -1386,7 +1407,7 @@ class RadioCard(tk.Frame):
         self._canvas = tk.Canvas(self, bg=self._bg, highlightthickness=0, bd=0)
         self._canvas.pack(fill="both", expand=True)
         self.width = theme.px(520)
-        self.height = theme.px(104)
+        self.height = theme.px(116)
         self._canvas.configure(width=self.width, height=self.height)
         self._canvas.bind("<Button-1>", lambda _e: self.invoke())
         self._canvas.bind("<Enter>", self._on_enter)
@@ -1464,11 +1485,11 @@ class RadioCard(tk.Frame):
                 fill=theme.color("accent"), font=theme.font("caption"),
             )
         if self._selected:
-            r = theme.px(9)
+            r = theme.px(10)
             cx = width - pad - r
             cy = pad + r
             canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=theme.color("accent"), outline="")
-            icons.draw(canvas, "check", cx, cy, size=theme.px(11), color=theme.color("on_accent"), width=2)
+            icons.draw(canvas, "check", cx, cy, size=theme.px(12), color=theme.color("on_accent"), width=2)
 
 
 class Badge(Control):
@@ -1484,8 +1505,8 @@ class Badge(Control):
     ) -> None:
         self._text = text
         self._tone = tone
-        width = theme.font("caption").measure(text) + theme.px(16)
-        super().__init__(parent, height=22, width=width, bg=bg, takefocus=False, cursor="arrow")
+        width = theme.font("caption_strong").measure(text) + theme.px(18)
+        super().__init__(parent, height=24, width=width, bg=bg, takefocus=False, cursor="arrow")
         self.configure(width=int(width))
 
     def text(self) -> str:
@@ -1495,7 +1516,7 @@ class Badge(Control):
         self._text = text
         if tone:
             self._tone = tone
-        self.configure(width=int(theme.font("caption").measure(text) + theme.px(16)))
+        self.configure(width=int(theme.font("caption_strong").measure(text) + theme.px(18)))
         self.repaint()
 
     def repaint(self) -> None:
@@ -1512,11 +1533,33 @@ class Badge(Control):
             "danger": ("danger_soft", "danger"),
         }
         fill_role, fg_role = tones.get(self._tone, tones["neutral"])
-        self.plate(0, 0, width, height, height / 2, theme.color(fill_role))
+        self.plate(0, 0, width, height, 5, theme.color(fill_role))
         self.create_text(
             width / 2, height / 2, text=self._text, fill=theme.color(fg_role),
-            font=theme.font("caption"), anchor="center",
+            font=theme.font("caption_strong"), anchor="center",
         )
+
+
+def brand_mark(parent: tk.Misc, *, size: int = 36, bg: str | None = None) -> tk.Canvas:
+    """The pilcrow on a cobalt tile: Dictation's one recognisable mark.
+
+    A paragraph sign is the right emblem for spoken text that becomes written
+    text. It is drawn from the same theme tokens as every other control, so it
+    stays crisp at any scale and in either theme.
+    """
+    surface = bg or bg_of(parent)
+    side = theme.px(size)
+    canvas = tk.Canvas(parent, width=side, height=side, bg=surface, highlightthickness=0, bd=0)
+    inset = theme.px(1)
+    canvas.create_polygon(
+        rounded_points(inset, inset, side - inset, side - inset, theme.px(9)),
+        fill=theme.color("accent"), outline="",
+    )
+    canvas.create_text(
+        side / 2, side / 2 - theme.px(1), text="¶",
+        fill=theme.color("on_accent"), font=theme.font("mark"), anchor="center",
+    )
+    return canvas
 
 
 def row(parent: tk.Misc, *, bg: str | None = None, gap: int = 8, expand: bool = False) -> tk.Frame:
@@ -1549,6 +1592,7 @@ __all__ = [
     "Switch",
     "Waveform",
     "bg_of",
+    "brand_mark",
     "caption",
     "contrast_ratio",
     "divider",

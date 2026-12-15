@@ -190,6 +190,26 @@ def test_v010_settings_file_still_loads(tmp_path: Path, monkeypatch: pytest.Monk
     assert settings.input_device_name == "Headset"
 
 
+def test_settings_are_replaced_atomically(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A crash must never leave half a settings file for the next launch."""
+    path = _settings_file(tmp_path, monkeypatch)
+    settings = d.Settings()
+    settings.theme = "dark"
+    replaced: list[tuple[Path, Path]] = []
+    real_replace = d.os.replace
+
+    def replace(source, destination):
+        replaced.append((Path(source), Path(destination)))
+        real_replace(source, destination)
+
+    monkeypatch.setattr(d.os, "replace", replace)
+    d.remember_mode(settings)
+
+    assert replaced == [(tmp_path / "settings.json.tmp", path)]
+    assert json.loads(path.read_text(encoding="utf-8"))["theme"] == "dark"
+    assert not (tmp_path / "settings.json.tmp").exists()
+
+
 def test_garbage_settings_file_is_ignored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = _settings_file(tmp_path, monkeypatch)
     path.write_text(json.dumps({"theme": 5, "ui_scale": "big", "hotkey": 42, "lang": "de"}), encoding="utf-8")

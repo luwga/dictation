@@ -680,6 +680,7 @@ def paste_text(target: PasteTarget, text: str, *, focus_timeout: float = 0.6, pa
     if snapshot is None:
         return PasteOutcome(False, "clipboard_busy", target_title=target.title)
     restored = False
+    outcome: PasteOutcome | None = None
     try:
         if not set_clipboard_text(text):
             return PasteOutcome(False, "clipboard_busy", target_title=target.title)
@@ -689,17 +690,23 @@ def paste_text(target: PasteTarget, text: str, *, focus_timeout: float = 0.6, pa
             return PasteOutcome(False, "sendinput", target_title=target.title)
         time.sleep(max(0.0, paste_delay))
         restored = restore_clipboard(snapshot)
-        return PasteOutcome(
+        outcome = PasteOutcome(
             True,
             "",
             clipboard_restored=restored,
             lost_formats=snapshot.lost_formats,
             target_title=target.title,
         )
+        return outcome
     finally:
         if not restored:
             # An early return must not leave our text on the user's clipboard.
-            restore_clipboard(snapshot)
+            restored = restore_clipboard(snapshot)
+            if outcome is not None:
+                # The second attempt is the one that counts for what the user
+                # sees; without this update a late recovery was reported as a
+                # failure even though their clipboard was back.
+                outcome.clipboard_restored = restored
 
 
 # --- decision

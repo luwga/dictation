@@ -90,7 +90,7 @@ print(json.dumps(report, ensure_ascii=False))
         shutil.rmtree(workdir, ignore_errors=True)
         return
     report = json.loads(completed.stdout.strip().splitlines()[-1])
-    check("версия загрузилась", report["version"] == "0.2.0", report["version"])
+    check("версия загрузилась", report["version"] == "0.3.0", report["version"])
     check("микрофон из старого файла сохранён", report["input_device"] == 3, str(report["input_device"]))
     check(
         "имя микрофона сохранено",

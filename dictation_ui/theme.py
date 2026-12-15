@@ -2,12 +2,13 @@
 
 One place for colour, type and spacing, so the floating window, the settings
 dialog and the setup wizard cannot drift apart. Both themes are checked against
-WCAG AA by ``tests/test_ui_theme.py``; the numbers are part of the contract, not
+WCAG AA by ``tests/test_ui_kit.py``; the numbers are part of the contract, not
 decoration.
 
-The palette is deliberately warm: the product is a quiet assistant that lives in
-the tray, not a developer panel. Copper is the single accent, used for the
-current state and the primary action, nothing else.
+The visual language is that of a well-set proof sheet: porcelain or carbon
+paper, near-black ink, one cobalt accent and a serif display face. It should
+feel quiet enough to leave on screen all day and specific enough that a
+screenshot is recognisably Dictation. No gradients, glass, glow or purple.
 """
 
 from __future__ import annotations
@@ -49,54 +50,54 @@ class Palette:
 
 LIGHT = Palette(
     name="light",
-    window="#F1EEE9",
+    window="#F2F3F1",
     surface="#FFFFFF",
-    surface_alt="#F7F4EF",
-    surface_hover="#EDE8E0",
+    surface_alt="#F4F5F2",
+    surface_hover="#E9ECE7",
     field="#FFFFFF",
-    border="#E2DCD3",
-    border_strong="#CFC7BB",
-    text="#1B1917",
-    text_secondary="#57504A",
-    text_tertiary="#6F675E",
-    accent="#A8431B",
-    accent_hover="#8F3714",
-    accent_soft="#FAEDE4",
+    border="#D8DDD5",
+    border_strong="#B8C1B8",
+    text="#14171A",
+    text_secondary="#424B52",
+    text_tertiary="#5C6870",
+    accent="#2047C6",
+    accent_hover="#17379E",
+    accent_soft="#E8EDFF",
     on_accent="#FFFFFF",
-    success="#2C6E43",
-    success_soft="#E8F3EC",
-    warning="#8A5A00",
-    warning_soft="#FBF0D9",
-    danger="#A62B20",
-    danger_soft="#FBEBE9",
-    scrollbar="#D5CEC4",
-    shadow="#DCD5CB",
+    success="#176B51",
+    success_soft="#E4F3EC",
+    warning="#845300",
+    warning_soft="#FBF0D5",
+    danger="#AD281E",
+    danger_soft="#FBE9E7",
+    scrollbar="#C5CDC5",
+    shadow="#DCE1DC",
 )
 
 DARK = Palette(
     name="dark",
-    window="#12100E",
-    surface="#1C1917",
-    surface_alt="#24201C",
-    surface_hover="#2C2722",
-    field="#191614",
-    border="#322C26",
-    border_strong="#463D34",
-    text="#F4EFE7",
-    text_secondary="#C4BAAE",
-    text_tertiary="#A2978A",
-    accent="#E8A063",
-    accent_hover="#F3B37A",
-    accent_soft="#3A2A1C",
-    on_accent="#201409",
-    success="#8FC79A",
-    success_soft="#22301F",
-    warning="#E7B965",
-    warning_soft="#33280F",
-    danger="#F08A78",
-    danger_soft="#3A1F1B",
-    scrollbar="#3A332C",
-    shadow="#0B0907",
+    window="#0E1114",
+    surface="#161A1F",
+    surface_alt="#1C2228",
+    surface_hover="#262D35",
+    field="#11151A",
+    border="#2B343D",
+    border_strong="#46535E",
+    text="#F2F1EC",
+    text_secondary="#BDC7CE",
+    text_tertiary="#9CA8B1",
+    accent="#9DBBFF",
+    accent_hover="#BBD1FF",
+    accent_soft="#1D2D4D",
+    on_accent="#0A193A",
+    success="#77D6B0",
+    success_soft="#173B2F",
+    warning="#EFC66D",
+    warning_soft="#382D15",
+    danger="#FF9B90",
+    danger_soft="#3D211F",
+    scrollbar="#3C4751",
+    shadow="#06090B",
 )
 
 PALETTES = {palette.name: palette for palette in (LIGHT, DARK)}
@@ -122,16 +123,25 @@ STATE_ROLE = {
 # Point sizes. Tk scales points by the display, so these stay readable on a
 # 150% laptop without a second table.
 FONT_SIZES = {
-    "display": 21,
-    "h1": 15,
-    "h2": 11,
-    "body": 10,
-    "body_large": 11,
-    "caption": 9,
+    "display": 26,
+    "wordmark": 20,
+    "mark": 22,
+    "h1": 17,
+    "h2": 12,
+    "body": 11,
+    "body_large": 12,
+    "body_strong": 11,
+    "caption": 10,
+    "caption_strong": 10,
     "mono": 9,
-    "dictation": 14,
+    "dictation": 15,
 }
-FONT_BOLD = {"display", "h1", "h2", "body_strong", "caption_strong"}
+FONT_BOLD = {"display", "wordmark", "mark", "h1", "h2", "body_strong", "caption_strong"}
+
+# Faces: an old-style serif for the few loud words, a humanist UI sans for
+# everything that is read at a glance, and a mono for shortcuts and small
+# editorial labels. Missing faces fall back gracefully.
+SERIF_FONTS = {"display", "wordmark", "mark"}
 
 # Baseline metrics in device independent pixels at 100% scale.
 SPACE = {"xs": 4, "sm": 8, "md": 12, "lg": 18, "xl": 26, "xxl": 36}
@@ -298,6 +308,18 @@ class Theme:
                     return name
         return "Segoe UI"
 
+    def serif_family(self) -> str:
+        """An editorial serif for display titles and the pilcrow wordmark."""
+        if self._root is not None:
+            try:
+                available = set(tkfont.families(self._root))
+            except tk.TclError:
+                available = set()
+            for name in ("Georgia", "Cambria", "Times New Roman"):
+                if name in available:
+                    return name
+        return "Georgia"
+
     def mono_family(self) -> str:
         if self._root is not None:
             try:
@@ -316,7 +338,12 @@ class Theme:
             return self._fonts[key]
         weight = "bold" if name in FONT_BOLD else "normal"
         base = FONT_SIZES.get(name, FONT_SIZES["body"])
-        family = self.mono_family() if name == "mono" else self.family()
+        if name in SERIF_FONTS:
+            family = self.serif_family()
+        elif name == "mono":
+            family = self.mono_family()
+        else:
+            family = self.family()
         font = tkfont.Font(root=self._root, family=family, size=base, weight=weight)
         self._fonts[key] = font
         return font

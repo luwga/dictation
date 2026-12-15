@@ -46,8 +46,8 @@ class SetupWizard:
 
         self.top = tk.Toplevel(app.root)
         self.top.title(f"{self.t('app')}  ·  {self.t('wizard_title')}")
-        self.top.minsize(ui_theme.px(780), ui_theme.px(560))
-        self.top.geometry(f"{ui_theme.px(900)}x{ui_theme.px(620)}")
+        self.top.minsize(ui_theme.px(820), ui_theme.px(580))
+        self.top.geometry(f"{ui_theme.px(940)}x{ui_theme.px(690)}")
         self.top.protocol("WM_DELETE_WINDOW", self.close)
         self.top._dictation_app = app
         self.top.bind("<Escape>", lambda _event: self.close())
@@ -74,33 +74,42 @@ class SetupWizard:
         self.outer = tk.Frame(self.top, bg=palette.window)
         self.outer.pack(fill="both", expand=True)
 
-        rail = tk.Frame(self.outer, bg=palette.surface, width=ui_theme.px(250))
+        rail = tk.Frame(self.outer, bg=palette.surface, width=ui_theme.px(256))
         rail.pack(side="left", fill="y")
         rail.pack_propagate(False)
         tk.Frame(self.outer, bg=palette.border, width=1).pack(side="left", fill="y")
 
         brand = tk.Frame(rail, bg=palette.surface)
-        brand.pack(fill="x", padx=ui_theme.px(20), pady=(ui_theme.px(22), ui_theme.px(18)))
-        icon_canvas = tk.Canvas(brand, width=ui_theme.px(30), height=ui_theme.px(30), bg=palette.surface, highlightthickness=0)
-        icons.draw(icon_canvas, "dictation", ui_theme.px(15), ui_theme.px(15), size=ui_theme.px(26), color=palette.accent)
+        brand.pack(fill="x", padx=ui_theme.px(20), pady=(ui_theme.px(24), ui_theme.px(22)))
+        icon_canvas = widgets.brand_mark(brand, size=38, bg=palette.surface)
         icon_canvas.pack(side="left")
-        widgets.label(brand, self.t("app"), font="h2", bg=palette.surface).pack(side="left", padx=(ui_theme.px(9), 0))
+        name = tk.Frame(brand, bg=palette.surface)
+        name.pack(side="left", padx=(ui_theme.px(11), 0))
+        widgets.label(name, self.t("app"), font="wordmark", bg=palette.surface).pack(anchor="w")
+        widgets.label(
+            name, self.t("brand_tagline"), font="caption", color="text_tertiary", bg=palette.surface
+        ).pack(anchor="w")
 
         self.step_items: list[tk.Canvas] = []
         holder = tk.Frame(rail, bg=palette.surface)
-        holder.pack(fill="both", expand=True, padx=ui_theme.px(14))
+        holder.pack(fill="both", expand=True, padx=ui_theme.px(12))
         for index in range(len(STEPS)):
-            item = tk.Canvas(holder, height=ui_theme.px(34), bg=palette.surface, highlightthickness=0)
-            item.pack(fill="x", pady=1)
+            item = tk.Canvas(holder, height=ui_theme.px(38), bg=palette.surface, highlightthickness=0)
+            item.pack(fill="x", pady=ui_theme.px(1))
             item.bind("<Button-1>", lambda _event, i=index: self.go(i) if i <= self.step else None)
             self.step_items.append(item)
+        widgets.label(
+            rail, f"v{self.d.APP_VERSION}", font="mono", color="text_tertiary", bg=palette.surface
+        ).pack(anchor="w", side="bottom", padx=ui_theme.px(24), pady=ui_theme.px(18))
 
         self.footer = tk.Frame(self.outer, bg=palette.window)
         self.footer.pack(side="right", fill="both", expand=True)
-        self.content = tk.Frame(self.footer, bg=palette.window)
-        self.content.pack(fill="both", expand=True, padx=ui_theme.px(30), pady=(ui_theme.px(26), 0))
         self.actions = tk.Frame(self.footer, bg=palette.window)
-        self.actions.pack(fill="x", padx=ui_theme.px(30), pady=(0, ui_theme.px(22)))
+        # The action row is packed before the content and pinned to the bottom,
+        # so a long step can never push the Next button out of the window.
+        self.actions.pack(side="bottom", fill="x", padx=ui_theme.px(38), pady=(ui_theme.px(12), ui_theme.px(22)))
+        self.content = tk.Frame(self.footer, bg=palette.window)
+        self.content.pack(fill="both", expand=True, padx=ui_theme.px(38), pady=(ui_theme.px(28), 0))
 
     def _clear(self, frame: tk.Frame) -> None:
         for child in list(frame.winfo_children()):
@@ -148,8 +157,6 @@ class SetupWizard:
         self._draw_steps()
         self._clear(self.content)
         self._clear(self.actions)
-        self.actions = tk.Frame(self.footer, bg=ui_theme.color("window"))
-        self.actions.pack(fill="x", padx=ui_theme.px(30), pady=(0, ui_theme.px(22)))
         builder = getattr(self, f"_step_{STEPS[self.step]}")
         builder(self.content)
         self._draw_actions()
@@ -159,16 +166,20 @@ class SetupWizard:
         for index, item in enumerate(self.step_items):
             item.delete("all")
             width = item.winfo_width() or ui_theme.px(210)
-            height = ui_theme.px(34)
+            height = ui_theme.px(38)
             active = index == self.step
             done = index < self.step
             if active:
                 item.create_polygon(
-                    rounded_points(0, 1, width - ui_theme.px(6), height - 1, ui_theme.px(6)),
-                    fill=palette.accent_soft, outline="",
+                    rounded_points(0, 1, width - ui_theme.px(2), height - 1, ui_theme.px(7)),
+                    fill=palette.surface_alt, outline="",
+                )
+                item.create_rectangle(
+                    0, ui_theme.px(8), ui_theme.px(3), height - ui_theme.px(8),
+                    fill=palette.accent, outline="",
                 )
             circle = ui_theme.px(18)
-            cx = ui_theme.px(10) + circle / 2
+            cx = ui_theme.px(12) + circle / 2
             cy = height / 2
             if done:
                 item.create_oval(cx - circle / 2, cy - circle / 2, cx + circle / 2, cy + circle / 2, fill=palette.accent, outline="")
@@ -180,7 +191,7 @@ class SetupWizard:
                 item.create_oval(cx - circle / 2, cy - circle / 2, cx + circle / 2, cy + circle / 2, fill="", outline=palette.border_strong)
                 item.create_text(cx, cy, text=str(index + 1), fill=palette.text_tertiary, font=ui_theme.font("caption"))
             item.create_text(
-                ui_theme.px(10) + circle + ui_theme.px(8), cy,
+                ui_theme.px(12) + circle + ui_theme.px(9), cy,
                 text=self.t(f"wizard_step_{STEPS[index]}"), anchor="w",
                 fill=palette.text if active else (palette.text_secondary if done else palette.text_tertiary),
                 font=ui_theme.font("body_strong" if active else "body"),
@@ -212,6 +223,10 @@ class SetupWizard:
             self.skip_button.pack(side="right", padx=(0, ui_theme.px(8)))
 
     def _title(self, parent: tk.Frame, title: str, subtitle: str = "") -> None:
+        widgets.label(
+            parent, f"{self.step + 1:02d} / {len(STEPS):02d}", font="mono",
+            color="accent", bg=ui_theme.color("window"),
+        ).pack(anchor="w", pady=(0, ui_theme.px(7)))
         widgets.label(parent, title, font="display", bg=ui_theme.color("window")).pack(anchor="w")
         if subtitle:
             widgets.label(
@@ -220,7 +235,7 @@ class SetupWizard:
             ).pack(anchor="w", fill="x", pady=(ui_theme.px(6), 0))
 
     def _card(self, parent: tk.Frame) -> widgets.RoundedPlate:
-        plate = widgets.RoundedPlate(parent, padding=18, bg=ui_theme.color("window"))
+        plate = widgets.RoundedPlate(parent, padding=20, bg=ui_theme.color("window"))
         plate.pack(fill="x", pady=(ui_theme.px(18), 0))
         return plate
 
@@ -242,9 +257,10 @@ class SetupWizard:
             self.t("wizard_welcome_hotkey", combo=self.d.format_hotkey(self.d.current_hotkey(self.app.settings))),
         )
         for text in lines:
-            widgets.label(
-                plate, text, font="body", bg=plate.surface(), wrap=True
-            ).pack(anchor="w", fill="x", pady=(0, ui_theme.px(8)))
+            plate.add(
+                widgets.label(plate, text, font="body", bg=plate.surface(), wrap=True),
+                gap=ui_theme.px(9),
+            )
 
     # --- step 2: hardware
 
@@ -253,7 +269,10 @@ class SetupWizard:
         self._title(parent, self.t("wizard_hardware_title"), self.t("wizard_hardware_subtitle"))
         plate = self._card(parent)
         if self._hardware is None:
-            widgets.label(plate, self.t("wizard_checking"), font="body", color="text_secondary", bg=plate.surface()).pack(anchor="w")
+            plate.add(widgets.label(
+                plate, self.t("wizard_checking"), font="body",
+                color="text_secondary", bg=plate.surface(),
+            ))
             self.hardware_progress = widgets.ProgressBar(plate, height=6, value=None, bg=plate.surface())
             plate.add(self.hardware_progress)
             if self._hardware_thread is None:
@@ -296,8 +315,9 @@ class SetupWizard:
             "success" if data["editor_gb"] else "neutral",
         )
         note = self.t("wizard_hardware_note")
-        widgets.label(plate, note, font="caption", color="text_secondary", bg=plate.surface(), wrap=True).pack(
-            anchor="w", fill="x", pady=(ui_theme.px(8), 0)
+        plate.add(
+            widgets.label(plate, note, font="caption", color="text_secondary", bg=plate.surface(), wrap=True),
+            gap=ui_theme.px(14),
         )
         self.hardware_summary = self.t(
             f"prof_reason_{data['suggestion_reason']}"
@@ -382,13 +402,13 @@ class SetupWizard:
         self._title(parent, self.t("wizard_mic_title"), self.t("wizard_mic_subtitle"))
         plate = self._card(parent)
         if not device_list:
-            widgets.label(
+            plate.add(widgets.label(
                 plate, self.t("wizard_mic_none"), font="body", color="danger", bg=plate.surface(), wrap=True
-            ).pack(anchor="w", fill="x")
-            widgets.label(
+            ))
+            plate.add(widgets.label(
                 plate, self.t("wizard_mic_none_hint"), font="caption", color="text_secondary",
                 bg=plate.surface(), wrap=True,
-            ).pack(anchor="w", fill="x", pady=(ui_theme.px(6), 0))
+            ))
             return
         options = [("", self.t("settings_mic_default"))] + [(str(index), name) for index, name in device_list]
         current = "" if self._mic_device is None else str(self._mic_device)
@@ -519,10 +539,10 @@ class SetupWizard:
             self.t("wizard_component_ready") if corrector_ready else self.t("wizard_component_loading"),
             "success" if corrector_ready else "warning",
         )
-        widgets.label(
+        plate.add(widgets.label(
             plate, self.t("wizard_component_auto_note"), font="caption",
             color="text_secondary", bg=plate.surface(), wrap=True,
-        ).pack(anchor="w", fill="x", pady=(ui_theme.px(10), 0))
+        ), gap=ui_theme.px(12))
 
         widgets.label(
             parent, self.t("wizard_install_optional"), font="h2", bg=palette.window
@@ -532,7 +552,7 @@ class SetupWizard:
             color="text_secondary", bg=palette.window, wrap=True,
         ).pack(anchor="w", fill="x")
 
-        plate = widgets.RoundedPlate(parent, padding=18, bg=palette.window)
+        plate = widgets.RoundedPlate(parent, padding=20, bg=palette.window)
         plate.pack(fill="x", pady=(ui_theme.px(10), 0))
         installed = d.editor_available()
         self._status_row(
@@ -540,10 +560,10 @@ class SetupWizard:
             self.t("wizard_installed_gb", size=d.editor_disk_size()) if installed else self.t("wizard_not_installed"),
             "success" if installed else "neutral",
         )
-        widgets.label(
+        plate.add(widgets.label(
             plate, self.t("wizard_editor_note"), font="caption", color="text_secondary",
             bg=plate.surface(), wrap=True,
-        ).pack(anchor="w", fill="x", pady=(ui_theme.px(8), 0))
+        ), gap=ui_theme.px(12))
         self.wizard_progress = widgets.ProgressBar(plate, height=6, value=0.0, bg=plate.surface())
         plate.add(self.wizard_progress)
         buttons = tk.Frame(plate, bg=plate.surface())

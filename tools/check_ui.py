@@ -60,7 +60,7 @@ def main() -> int:
 
     # --- окно диктовки
     check("стартовое состояние idle", app.state == "idle", app.state)
-    check("подпись режима Clean", app.mode_label.cget("text") == "· Clean", app.mode_label.cget("text"))
+    check("подпись режима Clean", app.mode_label.cget("text") == "· CLEAN", app.mode_label.cget("text"))
     check(
         "горячая клавиша показана из настроек",
         app.hotkey_label.cget("text") == "Ctrl+Alt+D",
@@ -70,7 +70,7 @@ def main() -> int:
     app.actions.put("mode:natural")
     pump(app.root, 0.2)
     check("режим переключился на natural", settings.mode == "natural", settings.mode)
-    check("подпись обновилась", app.mode_label.cget("text") == "· Natural", app.mode_label.cget("text"))
+    check("подпись обновилась", app.mode_label.cget("text") == "· NATURAL", app.mode_label.cget("text"))
 
     app.actions.put("llm_toggle")
     pump(app.root, 0.2)
@@ -186,6 +186,21 @@ def main() -> int:
           "переключились" in app.footer_text.cget("text"), app.footer_text.cget("text"))
     check("после отказа текст в буфере", winpaste.clipboard_text() == "проверка", winpaste.clipboard_text())
     winpaste.restore_clipboard(clipboard_saved)
+    lost = winpaste.PasteOutcome(
+        True, clipboard_restored=True, lost_formats=[winpaste.CF_BITMAP], target_title="Word",
+    )
+    app.events.put(d.Event("pasted", "проверка", {"outcome": lost}))
+    pump(app.root, 0.2)
+    check("потерянный формат буфера показан честно",
+          app.footer_text.cget("text") == d.t("pasted_footer_lost", app="Word"),
+          app.footer_text.cget("text"))
+    unrestored = winpaste.PasteOutcome(True, clipboard_restored=False, target_title="Word")
+    app.events.put(d.Event("pasted", "проверка", {"outcome": unrestored}))
+    pump(app.root, 0.2)
+    check("невосстановленный буфер не прячется",
+          app.footer_text.cget("text") == d.t("pasted_footer_unrestored", app="Word"),
+          app.footer_text.cget("text"))
+    app._set_state("idle", d.t("ready"))
 
     # --- меню трея
     app.settings.mode = "polish"

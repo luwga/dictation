@@ -95,24 +95,28 @@ class NavItem(tk.Canvas):
         palette = ui_theme.palette
         if self._selected:
             self.create_polygon(
-                rounded_points(0, 1, width - ui_theme.px(8), height - 1, ui_theme.px(6)),
-                fill=palette.accent_soft, outline="",
+                rounded_points(0, 1, width - ui_theme.px(2), height - 1, ui_theme.px(7)),
+                fill=palette.surface_alt, outline="",
+            )
+            self.create_rectangle(
+                0, ui_theme.px(8), ui_theme.px(3), height - ui_theme.px(8),
+                fill=palette.accent, outline="",
             )
         elif self._hover:
             self.create_polygon(
-                rounded_points(0, 1, width - ui_theme.px(8), height - 1, ui_theme.px(6)),
+                rounded_points(0, 1, width - ui_theme.px(2), height - 1, ui_theme.px(7)),
                 fill=palette.surface_hover, outline="",
             )
         color = palette.accent if self._selected else palette.text_secondary
-        icons.draw(self, self._icon, ui_theme.px(18), height / 2, size=ui_theme.px(17), color=color)
+        icons.draw(self, self._icon, ui_theme.px(22), height / 2, size=ui_theme.px(18), color=color)
         self.create_text(
-            ui_theme.px(36), height / 2, text=self._text, anchor="w",
+            ui_theme.px(42), height / 2, text=self._text, anchor="w",
             fill=palette.text if self._selected else palette.text_secondary,
             font=ui_theme.font("body_strong" if self._selected else "body"),
         )
         if self.focus_get() is self:
             self.create_polygon(
-                rounded_points(1, 1, width - ui_theme.px(8) - 1, height - 1, ui_theme.px(6)),
+                rounded_points(1, 1, width - ui_theme.px(2) - 1, height - 1, ui_theme.px(7)),
                 fill="", outline=palette.accent, width=1,
             )
 
@@ -252,8 +256,8 @@ class SettingsWindow:
 
         self.top = tk.Toplevel(app.root)
         self.top.title(f"{self.t('app')}  ·  {self.t('settings_title')}")
-        self.top.minsize(ui_theme.px(760), ui_theme.px(520))
-        self.top.geometry(f"{ui_theme.px(940)}x{ui_theme.px(660)}")
+        self.top.minsize(ui_theme.px(820), ui_theme.px(560))
+        self.top.geometry(f"{ui_theme.px(1000)}x{ui_theme.px(700)}")
         self.top.protocol("WM_DELETE_WINDOW", self.close)
         self.top.bind("<Escape>", lambda _event: self.close())
         # Ссылка на приложение нужна полю захвата горячей клавиши.
@@ -305,28 +309,29 @@ class SettingsWindow:
         outer.pack(fill="both", expand=True)
 
         # левый рельс навигации
-        rail = tk.Frame(outer, bg=palette.surface, width=ui_theme.px(226))
+        rail = tk.Frame(outer, bg=palette.surface, width=ui_theme.px(244))
         rail.pack(side="left", fill="y")
         rail.pack_propagate(False)
         tk.Frame(outer, bg=palette.border, width=1).pack(side="left", fill="y")
 
         brand = tk.Frame(rail, bg=palette.surface)
-        brand.pack(fill="x", padx=ui_theme.px(16), pady=(ui_theme.px(18), ui_theme.px(10)))
-        icon_canvas = tk.Canvas(brand, width=ui_theme.px(26), height=ui_theme.px(26), bg=palette.surface, highlightthickness=0)
-        icons.draw(icon_canvas, "dictation", ui_theme.px(13), ui_theme.px(13), size=ui_theme.px(22), color=palette.accent)
+        brand.pack(fill="x", padx=ui_theme.px(18), pady=(ui_theme.px(22), ui_theme.px(12)))
+        icon_canvas = widgets.brand_mark(brand, size=38, bg=palette.surface)
         icon_canvas.pack(side="left")
         name = tk.Frame(brand, bg=palette.surface)
-        name.pack(side="left", padx=(ui_theme.px(9), 0))
-        widgets.label(name, self.t("app"), font="body_strong", bg=palette.surface).pack(anchor="w")
-        widgets.label(name, f"v{self.d.APP_VERSION}", font="caption", color="text_tertiary", bg=palette.surface).pack(anchor="w")
+        name.pack(side="left", padx=(ui_theme.px(11), 0))
+        widgets.label(name, self.t("app"), font="wordmark", bg=palette.surface).pack(anchor="w")
+        widgets.label(
+            name, self.t("brand_tagline"), font="caption", color="text_tertiary", bg=palette.surface
+        ).pack(anchor="w")
 
         nav_holder = tk.Frame(rail, bg=palette.surface)
-        nav_holder.pack(fill="both", expand=True, padx=ui_theme.px(10), pady=(ui_theme.px(6), 0))
+        nav_holder.pack(fill="both", expand=True, padx=ui_theme.px(12), pady=(ui_theme.px(8), 0))
         self.nav: dict[str, NavItem] = {}
         for group_key, keys in NAV_GROUPS:
             widgets.label(
-                nav_holder, self.t(group_key), font="caption", color="text_tertiary", bg=palette.surface
-            ).pack(anchor="w", padx=ui_theme.px(8), pady=(ui_theme.px(10), ui_theme.px(4)))
+                nav_holder, self.t(group_key).upper(), font="mono", color="text_tertiary", bg=palette.surface
+            ).pack(anchor="w", padx=ui_theme.px(10), pady=(ui_theme.px(16), ui_theme.px(5)))
             for key in keys:
                 icon, label_key = NAV_ITEMS[key]
                 item = NavItem(nav_holder, key, icon, self.t(label_key), self.show_page)
@@ -334,26 +339,47 @@ class SettingsWindow:
                 self.nav[key] = item
 
         rail_footer = tk.Frame(rail, bg=palette.surface)
-        rail_footer.pack(fill="x", side="bottom", padx=ui_theme.px(14), pady=ui_theme.px(14))
+        rail_footer.pack(fill="x", side="bottom", padx=ui_theme.px(16), pady=ui_theme.px(16))
+        widgets.label(
+            rail_footer, f"v{self.d.APP_VERSION}", font="mono", color="text_tertiary", bg=palette.surface
+        ).pack(anchor="w", padx=ui_theme.px(2), pady=(0, ui_theme.px(8)))
         widgets.Button(
-            rail_footer, self.t("settings_close"), self.close, kind="primary",
-            height=34, bg=palette.surface,
+            rail_footer, self.t("settings_close"), self.close, kind="secondary",
+            height=36, bg=palette.surface,
         ).pack(fill="x")
 
         # правая часть: заголовок страницы и прокручиваемое содержимое
         body = tk.Frame(outer, bg=palette.window)
         body.pack(side="left", fill="both", expand=True)
         self.page_header = tk.Frame(body, bg=palette.window)
-        self.page_header.pack(fill="x", padx=ui_theme.px(26), pady=(ui_theme.px(22), ui_theme.px(6)))
-        self.page_title = widgets.label(self.page_header, "", font="display", bg=palette.window)
-        self.page_title.pack(anchor="w")
+        self.page_header.pack(fill="x", padx=ui_theme.px(38), pady=(ui_theme.px(28), 0))
+        header_line = tk.Frame(self.page_header, bg=palette.window)
+        header_line.pack(fill="x")
+        title_block = tk.Frame(header_line, bg=palette.window)
+        title_block.pack(side="left", fill="x", expand=True)
+        widgets.label(
+            title_block, self.t("settings_header_kicker").upper(), font="mono",
+            color="accent", bg=palette.window,
+        ).pack(anchor="w")
+        self.page_title = widgets.label(title_block, "", font="display", bg=palette.window)
+        self.page_title.pack(anchor="w", pady=(ui_theme.px(5), 0))
+        autosave = tk.Frame(header_line, bg=palette.window)
+        autosave.pack(side="right", anchor="n", pady=(ui_theme.px(8), 0))
+        indicator = tk.Canvas(
+            autosave, width=ui_theme.px(8), height=ui_theme.px(8), bg=palette.window, highlightthickness=0
+        )
+        indicator.create_oval(0, 0, ui_theme.px(7), ui_theme.px(7), fill=palette.success, outline="")
+        indicator.pack(side="left", padx=(0, ui_theme.px(6)))
+        widgets.label(
+            autosave, self.t("settings_autosave"), font="caption", color="text_tertiary", bg=palette.window
+        ).pack(side="left")
         self.page_subtitle = widgets.label(
             self.page_header, "", font="body", color="text_secondary", bg=palette.window, wrap=True
         )
-        self.page_subtitle.pack(anchor="w", fill="x", pady=(ui_theme.px(4), 0))
+        self.page_subtitle.pack(anchor="w", fill="x", pady=(ui_theme.px(10), 0))
 
         self.scroll = widgets.ScrollArea(body, bg=palette.window)
-        self.scroll.pack(fill="both", expand=True, padx=(ui_theme.px(26), ui_theme.px(14)), pady=(ui_theme.px(4), ui_theme.px(18)))
+        self.scroll.pack(fill="both", expand=True, padx=(ui_theme.px(38), ui_theme.px(22)), pady=(ui_theme.px(12), ui_theme.px(22)))
         self.body = self.scroll.body
 
     def _clear_body(self) -> None:
@@ -389,8 +415,8 @@ class SettingsWindow:
 
     def _card(self, parent: tk.Misc, title: str = "", description: str = "") -> widgets.RoundedPlate:
         palette = ui_theme.palette
-        plate = widgets.RoundedPlate(parent, padding=18, bg=palette.window)
-        plate.pack(fill="x", pady=(0, ui_theme.px(14)))
+        plate = widgets.RoundedPlate(parent, padding=20, bg=palette.window)
+        plate.pack(fill="x", pady=(0, ui_theme.px(16)))
         if title:
             plate.add(widgets.label(plate, title, font="h2", bg=plate.surface()))
         if description:

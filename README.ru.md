@@ -24,9 +24,9 @@ Telegram, браузер, Word, Блокнот.
 вставка не нужна, выберите режим «Только копировать» в настройках или при
 первой настройке.
 
-Всё в одном файле: [dictation.py](dictation.py). Микрофон, распознавание,
-коррекция, окно, трей и горячая клавиша. `setup_env.ps1`, `requirements.txt` и
-`third_party/` нужны только для установки.
+Основная логика — в [dictation.py](dictation.py), интерфейс — в
+[dictation_ui/](dictation_ui/), автоматическая вставка — в [winpaste.py](winpaste.py).
+`setup_env.ps1`, `requirements.txt` и `third_party/` нужны только для установки.
 
 ```
 Ctrl+Alt+D   показать окно и начать слушать
@@ -88,7 +88,7 @@ SAGE обучена только на русском, поэтому для не
 
 ### Установщик для Windows
 
-Скачайте [DictationSetup-0.2.0.exe](https://github.com/luwga/dictation/releases/latest)
+Скачайте [DictationSetup-0.3.0.exe](https://github.com/luwga/dictation/releases/latest)
 и запустите. Приложение ставится в `%LOCALAPPDATA%\Dictation`; установщик сам
 скачивает Python 3.13, PyTorch с CUDA 12.8 и модели (около 4 ГБ, от десяти до
 двадцати минут в зависимости от канала), затем создаёт ярлык в меню «Пуск».
@@ -545,8 +545,8 @@ WER 8.15%. Остаток — ошибки распознавания в сло�
 Тесты идут без видеокарты и без скачанных моделей — вместо них заглушки:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests -q      # 197 тестов
-.\.venv\Scripts\python.exe -m tools.check_ui       # 67 проверок интерфейса
+.\.venv\Scripts\python.exe -m pytest tests -q      # 199 тестов
+.\.venv\Scripts\python.exe -m tools.check_ui       # 69 проверок интерфейса
 .\.venv\Scripts\python.exe -m tools.check_strings  # совпадение ключей ru/en
 ```
 
@@ -558,7 +558,7 @@ OOM), автовыгрузка по простою, безопасность д�
 
 `tools.check_ui` открывает настоящие окна: окно диктовки в шести состояниях, все
 восемь разделов настроек, переключение темы, захват сочетания и семь шагов
-мастера. Он печатает 67 проверок и не занимает видеопамять.
+мастера. Он печатает 69 проверок и не занимает видеопамять.
 
 Ещё три проверки требуют рабочего стола, но не моделей:
 

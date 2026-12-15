@@ -48,7 +48,7 @@ newer; tested on RTX 5060 Ti 16 GB only), about 4 GB of free VRAM. Cards with
 
 ### Windows installer
 
-Download [DictationSetup-0.2.0.exe](https://github.com/luwga/dictation/releases/latest)
+Download [DictationSetup-0.3.0.exe](https://github.com/luwga/dictation/releases/latest)
 and run it. The app is installed into `%LOCALAPPDATA%\Dictation`; the installer
 downloads Python 3.13, PyTorch for CUDA 12.8 and the models (about 4 GB, ten to
 twenty minutes depending on the connection), then adds a Start Menu shortcut.
@@ -423,8 +423,8 @@ marketing page.
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests -q      # 197 tests
-.\.venv\Scripts\python.exe -m tools.check_ui       # 67 UI checks
+.\.venv\Scripts\python.exe -m pytest tests -q      # 199 tests
+.\.venv\Scripts\python.exe -m tools.check_ui       # 69 UI checks
 .\.venv\Scripts\python.exe -m tools.check_strings  # ru/en key parity
 ```
 
@@ -438,7 +438,7 @@ shortcut parser and conflict rules, the WCAG AA contrast of both themes, the cli
 
 `tools.check_ui` opens real windows: the dictation window in six states, all
 eight settings sections, the theme switch, the shortcut capture, and the seven
-wizard steps. It reports 67 checks and does not touch video memory.
+wizard steps. It reports 69 checks and does not touch video memory.
 
 Three more checks need a desktop, not models:
 

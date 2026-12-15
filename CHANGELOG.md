@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.3.0
+
+The "proof sheet" release: Dictation has a calmer, more distinctive face and
+the edges around interruption, clipboard recovery and settings are safer.
+
+### Changed
+
+- **New visual language.** Porcelain light and carbon dark themes, one cobalt
+  accent, Georgia display titles, Segoe UI body text and mono metadata. The
+  pilcrow tile replaces the microphone as the app, tray and installer mark.
+- **The floating window.** A larger reading face, a short uppercase mode label,
+  keycap shortcut hint, a quieter footer and a rebuilt live waveform that fades
+  toward its edges. Notices and editing no longer compete with the mode and
+  shortcut labels.
+- **Settings and setup.** A clearer navigation rail, a larger readable type
+  scale, an "autosave is on" note, numbered wizard steps and a pinned action
+  row. Many cards in the wizard now lay out through the card itself instead of
+  leaking content outside a two-line frame.
+- The README screenshots, both animated demos and the GitHub social preview
+  were regenerated from the new UI.
+
+### Fixed
+
+- Pressing the hotkey again while the previous capture was still in
+  `finishing` could start a second capture on the same ASR state and drop the
+  first dictation. The press is ignored until `correcting` begins.
+- A clipboard format that could not be restored, or a restore that failed, was
+  still announced as "your clipboard is untouched". The footer now names the
+  partial or failed recovery, and a late successful restore is recorded
+  correctly.
+- Settings are written to a temporary file and atomically replaced, so an
+  interrupted save cannot leave half a JSON file for the next launch.
+- The idle hint no longer loses its last line under the larger footer; long
+  notices no longer overlap the shortcut.
+
+### Verification
+
+- 199 unit tests pass; 69 live Tk UI checks pass; all 386 Russian and English
+  translation keys match.
+- Every main-window state, all eight settings pages, all seven wizard steps and
+  both themes were rendered and inspected.
+- The release was not re-tested with a live microphone or GPU in this pass;
+  recognition and editing behaviour are unchanged from 0.2.0.
+
 ## 0.2.0
 
 The release that turns the prototype into something a first-time user can set

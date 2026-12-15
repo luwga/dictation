@@ -1,7 +1,7 @@
 # Собирает установщик: подкладывает uv.exe, компилирует Inno Setup.
 # Запуск:  powershell -ExecutionPolicy Bypass -File tools\build_installer.ps1
 param(
-    [string]$Version = "0.1.0"
+    [string]$Version = "0.3.0"
 )
 
 $ErrorActionPreference = 'Stop'
